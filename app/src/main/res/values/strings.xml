@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Grid Studio</string>
+    <string name="app_tagline">Draw with a grid</string>
+
+    <!-- Bottom action bar -->
+    <string name="action_photo">Photo</string>
+    <string name="action_grid">Grid</string>
+    <string name="action_effect">Effect</string>
+    <string name="action_palette">Colour</string>
+    <string name="action_save">Save</string>
+    <string name="action_share">Share</string>
+
+    <!-- Overflow menu -->
+    <string name="menu_open">Open photo</string>
+    <string name="menu_camera">Take a photo</string>
+    <string name="menu_sample">Sample a colour</string>
+    <string name="menu_reset_view">Reset view</string>
+    <string name="menu_theme_light">Switch to light theme</string>
+    <string name="menu_theme_dark">Switch to dark theme</string>
+    <string name="menu_about">About Grid Studio</string>
+    <string name="menu_privacy">Privacy</string>
+    <string name="menu_recents">Recent images</string>
+    <string name="menu_feedback">Suggestion &amp; feedback</string>
+    <string name="feedback_email">gridstudio.feedback@gmail.com</string>
+    <string name="feedback_subject">Grid Studio suggestion or feedback</string>
+    <string name="feedback_body">Hi Satyam,\n\nI have a suggestion or feedback for Grid Studio:\n\n</string>
+    <string name="feedback_chooser">Send feedback</string>
+    <string name="feedback_no_app">No email app found. Please write to gridstudio.feedback@gmail.com</string>
+
+    <!-- Empty state -->
+    <string name="empty_title">Start with a photo</string>
+    <string name="empty_body">Pick an image, shape the grid, and turn it into a drawing reference you can follow stroke by stroke.</string>
+    <string name="empty_cta">Choose a photo</string>
+    <string name="empty_camera">Use the camera</string>
+
+    <!-- Grid sheet -->
+    <string name="grid_title">Grid</string>
+    <string name="grid_subtitle">Tune the guides until the reference feels effortless to follow.</string>
+    <string name="grid_show">Show grid</string>
+    <string name="grid_weight">Line weight</string>
+    <string name="grid_colour">Line colour</string>
+    <string name="grid_numbers">Cell numbers</string>
+    <string name="grid_numbers_desc">Number every column and row in the paper margin.</string>
+    <string name="grid_diagonal">Diagonal guides</string>
+    <string name="grid_diagonal_desc">Both diagonals in every cell help with curves and angles.</string>
+    <string name="grid_radial">Radial guides</string>
+    <string name="grid_radial_desc">A centre cross with rays to the corners, useful for portraits.</string>
+    <string name="grid_done">Done</string>
+    <string name="grid_value_cells">%1$d</string>
+    <string name="grid_value_weight">%1$.1f pt</string>
+
+    <!-- Paper and cells -->
+    <string name="paper_title">Paper &amp; photo</string>
+    <string name="paper_subtitle">Pick the sheet you will draw on. Cells are sized in millimetres, so the grid prints at true scale.</string>
+    <string name="paper_orientation">Orientation</string>
+    <string name="paper_portrait">Vertical</string>
+    <string name="paper_landscape">Horizontal</string>
+    <string name="paper_size">Paper size</string>
+    <string name="paper_custom_width">Width (mm)</string>
+    <string name="paper_custom_height">Height (mm)</string>
+    <string name="paper_cell">Cell size</string>
+    <string name="paper_summary">%1$s %2$s · %3$d × %4$d cells</string>
+    <string name="paper_portrait_word">portrait</string>
+    <string name="paper_landscape_word">landscape</string>
+    <string name="paper_choose">Choose photo</string>
+    <string name="paper_camera">Use camera</string>
+    <string name="paper_done">Done</string>
+
+    <string-array name="paper_sizes">
+        <item>A5</item>
+        <item>A4</item>
+        <item>A3</item>
+        <item>A2</item>
+        <item>A1</item>
+        <item>A0</item>
+        <item>Custom</item>
+    </string-array>
+
+    <!-- Crop / portion step -->
+    <string name="crop_title">Choose portion</string>
+    <string name="crop_subtitle">This frame matches your paper and never changes. Drag it to move it, or pinch to zoom and pan the photo underneath.</string>
+    <string name="crop_summary">%1$s · %2$d × %3$d cells</string>
+    <string name="crop_fraction">Keeping %1$d%% of the photo</string>
+    <string name="crop_cancel">Cancel</string>
+    <string name="crop_done">Use this portion</string>
+    <string name="crop_failed">Could not prepare that photo</string>
+    <string name="crop_open_failed">Could not open that photo</string>
+    <string name="cd_crop_close">Close the crop step</string>
+    <string name="cd_crop_frame">Fixed crop frame over the chosen photo</string>
+
+    <!-- Effects sheet -->
+    <string name="effect_title">Effect</string>
+    <string name="effect_subtitle">A look that makes shapes easier to read. The grid always stays on top.</string>
+    <string name="effect_strength">Strength</string>
+    <string name="effect_original">Original</string>
+    <string name="effect_apply_failed">Could not apply that effect</string>
+
+    <!-- Palette sheet -->
+    <string name="palette_title">Palette</string>
+    <string name="palette_subtitle">Colours pulled from this photo. Tap one to paint the grid with it.</string>
+    <string name="palette_empty">Load a photo to build a palette from it.</string>
+    <string name="palette_copied">Copied %1$s</string>
+    <string name="palette_used">Grid colour set to %1$s</string>
+
+    <!-- Sampling -->
+    <string name="sample_title">Sampled colour</string>
+    <string name="sample_hint">Tap anywhere on the photo to sample a colour</string>
+    <string name="sample_use">Use for grid</string>
+    <string name="sample_copy">Copy hex</string>
+    <string name="sample_copied">Copied %1$s</string>
+
+    <!-- Saving and sharing -->
+    <string name="save_title">Save image</string>
+    <string name="save_subtitle">Export the reference with or without the grid.</string>
+    <string name="save_with_grid">Include grid</string>
+    <string name="save_button">Save to gallery</string>
+    <string name="save_saving">Rendering your image…</string>
+    <string name="save_done">Saved to Pictures/Grid Studio</string>
+    <string name="save_failed">Could not save the image</string>
+    <string name="share_title">Share reference</string>
+    <string name="share_chooser">Share grid image</string>
+    <string name="share_failed">Could not prepare the image for sharing</string>
+    <string name="storage_needed">Allow storage access to save on this Android version</string>
+
+    <!-- Progress and errors -->
+    <string name="loading_photo">Opening photo…</string>
+    <string name="open_failed">Could not open that photo</string>
+    <string name="choose_first">Choose a photo first</string>
+    <string name="camera_missing">No camera app found</string>
+    <string name="view_reset">View reset</string>
+    <string name="processing">Working…</string>
+
+    <!-- About and privacy -->
+    <string name="about_title">About Grid Studio</string>
+    <string name="about_body">Grid Studio turns any photo into a drawing reference. Shape the grid, sample colours straight from the image, apply a look, then save or share the result.\n\nVersion 1.0.0\nDesigned and built by Satyam Mishra.\n\nNo ads. No sign-in. No trackers. Your photos stay on your device.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_body">Grid Studio runs entirely on your device.\n\n• Photos are opened only when you choose them, using the Android photo picker.\n• The last 20 photos you use are copied to the app\'s private storage so they reopen next time. You can clear them any time from Recent images in the menu.\n• Saved images go to your own gallery under Pictures/Grid Studio.\n• Shared images are written to a temporary app folder and cleaned up by Android.\n• The rest of the stored data is your theme and grid preferences, kept in private app storage.\n\nThat is the whole data story.</string>
+    <string name="info_close">Close</string>
+
+    <!-- Recent images -->
+    <string name="recent_title">Recent images</string>
+    <string name="recent_subtitle">Photos you used in Grid Studio, stored privately on this device.</string>
+    <string name="recent_selection_hint">Tap photos to select them, then choose Delete. Long-press also starts selection.</string>
+    <string name="recent_empty">No recent images yet. Open a photo to start.</string>
+    <string name="recent_select">Select</string>
+    <string name="recent_cancel">Cancel</string>
+    <string name="recent_delete">Delete (%1$d)</string>
+    <string name="recent_delete_title">Delete selected images?</string>
+    <string name="recent_delete_confirm">Delete</string>
+    <string name="recent_delete_failed">Could not delete some recent images</string>
+    <string name="recent_clear">Clear all</string>
+    <string name="recent_clear_title">Clear recent images?</string>
+    <string name="recent_clear_body">This removes the private copies Grid Studio keeps for reopening your last photos. Photos you saved to your gallery are not affected.</string>
+    <string name="recent_clear_confirm">Clear</string>
+    <string name="recent_cleared">Recent images cleared</string>
+    <string name="recent_open_failed">Could not open that recent photo</string>
+    <string name="cd_recent">Open recent photo</string>
+    <string name="cd_recent_select">Select recent photo</string>
+    <string name="cd_recent_close">Close recent images</string>
+
+    <plurals name="recent_delete_body">
+        <item quantity="one">Remove %1$d selected image from Recents? A copy you saved to your gallery is not affected.</item>
+        <item quantity="other">Remove %1$d selected images from Recents? Copies you saved to your gallery are not affected.</item>
+    </plurals>
+
+    <plurals name="recent_deleted">
+        <item quantity="one">%1$d recent image deleted</item>
+        <item quantity="other">%1$d recent images deleted</item>
+    </plurals>
+
+    <!-- Content descriptions -->
+    <string name="cd_app_logo">Grid Studio logo</string>
+    <string name="cd_empty_art">Grid illustration</string>
+    <string name="cd_canvas">Photo with grid overlay</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_swatch">Grid colour</string>
+    <string name="cd_effect_preview">Effect preview</string>
+
+    <string-array name="effect_names">
+        <item>Original</item>
+        <item>Mono</item>
+        <item>Sepia</item>
+        <item>Invert</item>
+        <item>Warm</item>
+        <item>Cool</item>
+        <item>Vintage</item>
+        <item>Punch</item>
+        <item>Fade</item>
+        <item>Posterize</item>
+        <item>Sketch</item>
+        <item>Vignette</item>
+    </string-array>
+</resources>

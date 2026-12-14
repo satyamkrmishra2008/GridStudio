@@ -1,0 +1,1630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Studio — live preview</title>
+<style>
+  :root{
+    --bg:#F5F9F8; --surface:#FFFFFF; --surfaceHigh:#F0F5F3; --canvas:#E9F0EE;
+    --onSurface:#101828; --onSurfaceVariant:#46524F; --primary:#0F766E; --onPrimary:#FFFFFF;
+    --primaryContainer:#CCFBF1; --onPrimaryContainer:#042F2E; --outline:#7A8A86;
+    --outlineVariant:#C9D6D3; --secondary:#B45309; --danger:#B3261E;
+  }
+  .device[data-theme="dark"]{
+    --bg:#081110; --surface:#101A18; --surfaceHigh:#17231F; --canvas:#0C1614;
+    --onSurface:#E3ECE9; --onSurfaceVariant:#B6C7C3; --primary:#5EEAD4; --onPrimary:#003731;
+    --primaryContainer:#115E59; --onPrimaryContainer:#CCFBF1; --outline:#859792;
+    --outlineVariant:#2C3D39; --secondary:#FCD34D; --danger:#F2B8B5;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:16px; padding:20px;
+    background:radial-gradient(1200px 800px at 50% -10%, #16211e 0%, #0a0f0e 55%, #060a09 100%);
+    font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif; color:#DCE7E3;
+  }
+  .caption{text-align:center; max-width:520px}
+  .caption h1{margin:0 0 4px; font-size:15px; font-weight:600; letter-spacing:.2px}
+  .caption p{margin:0; font-size:12px; color:#8FA39D; line-height:1.5}
+  .caption code{font-family:ui-monospace,Consolas,monospace; color:#7DD3C7}
+  .frame{
+    background:#0d1412; border-radius:58px; padding:11px;
+    box-shadow:0 30px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.06), inset 0 0 0 1px #1c2724;
+  }
+  .device{
+    width:390px; height:min(844px, calc(100vh - 150px)); min-height:600px;
+    border-radius:47px; overflow:hidden; position:relative; display:flex; flex-direction:column;
+    background:var(--bg); color:var(--onSurface);
+    transition:background .25s, color .25s;
+  }
+  .notch{position:absolute; top:9px; left:50%; transform:translateX(-50%); width:92px; height:22px; border-radius:12px; background:#000; z-index:70}
+  .statusbar{height:36px; flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:8px 22px 0; font-size:11px; font-weight:600; color:var(--onSurface)}
+  .statusbar .icons{display:flex; gap:5px; align-items:center}
+  .statusbar svg{display:block}
+
+  .toolbar{flex:0 0 auto; display:flex; align-items:center; gap:2px; padding:4px 10px 6px 20px; min-height:58px}
+  .titles{flex:1; min-width:0}
+  .titles h1{margin:0; font-size:20px; font-weight:600; letter-spacing:.1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .titles p{margin:1px 0 0; font-size:11px; color:var(--onSurfaceVariant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .iconbtn{
+    width:40px; height:40px; border:0; border-radius:50%; background:transparent; color:var(--onSurfaceVariant);
+    display:grid; place-items:center; cursor:pointer; flex:0 0 auto; transition:background .15s,color .15s;
+  }
+  .iconbtn:hover{background:rgba(127,127,127,.12)}
+  .iconbtn.active{color:var(--primary); background:var(--primaryContainer)}
+  .iconbtn svg{width:22px; height:22px}
+  .textbtn{
+    border:0; background:transparent; color:var(--primary); cursor:pointer; flex:0 0 auto;
+    font:600 13px Roboto, system-ui, sans-serif; height:40px; padding:0 10px; border-radius:20px;
+    transition:background .15s;
+  }
+  .textbtn:hover{background:rgba(15,118,110,.10)}
+
+  .canvasCard{
+    flex:1 1 auto; min-height:0; margin:2px 14px 0; position:relative;
+    border-radius:22px; overflow:hidden; background:var(--canvas);
+    border:1px solid var(--outlineVariant); transition:background .25s,border-color .25s;
+  }
+  #view{display:block; width:100%; height:100%; touch-action:none}
+  #view.picking{cursor:crosshair}
+
+  .bottombar{
+    flex:0 0 auto; margin:12px; border-radius:24px; background:var(--surfaceHigh);
+    border:1px solid var(--outlineVariant); box-shadow:0 6px 18px rgba(0,0,0,.16);
+    display:flex; padding:2px; transition:background .25s,border-color .25s;
+  }
+  .bottombar button{
+    flex:1 1 0; min-width:0; border:0; background:transparent; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:8px 2px; border-radius:18px; color:var(--primary);
+    font:inherit; font-size:10px; letter-spacing:.1px;
+    transition:background .15s;
+  }
+  .bottombar button:hover{background:rgba(15,118,110,.10)}
+  .bottombar button:active{background:rgba(15,118,110,.18)}
+  .bottombar svg{width:22px; height:22px; display:block}
+
+  .scrim{position:absolute; inset:0; background:rgba(0,0,0,.42); opacity:0; pointer-events:none; transition:opacity .25s; z-index:30}
+  .scrim.show{opacity:1; pointer-events:auto}
+
+  .sheet{
+    position:absolute; left:0; right:0; bottom:0; z-index:40;
+    background:var(--surface); color:var(--onSurface);
+    border-radius:28px 28px 0 0; padding:6px 24px 24px;
+    max-height:82%; overflow-y:auto; overscroll-behavior:contain;
+    transform:translateY(106%); transition:transform .3s cubic-bezier(.2,.8,.2,1), background .25s;
+    box-shadow:0 -12px 40px rgba(0,0,0,.35);
+  }
+  .sheet.open{transform:translateY(0)}
+  .sheet::-webkit-scrollbar{width:0}
+  .handle{width:36px; height:4px; border-radius:2px; background:var(--outlineVariant); margin:6px auto 14px}
+  .sheet h2{margin:0; font-size:22px; font-weight:600; letter-spacing:.1px}
+  .sub{margin:4px 0 0; font-size:13px; line-height:1.45; color:var(--onSurfaceVariant)}
+
+  .row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0 3px; font-size:14px; color:var(--onSurface)}
+  .hint{margin:2px 0 0; font-size:12px; line-height:1.4; color:var(--onSurfaceVariant)}
+  .hint.center{text-align:center}
+  .sliderlabel{display:flex; justify-content:space-between; align-items:baseline; margin-top:16px; font-size:14px; font-weight:500}
+  .sliderlabel b{font-weight:600; color:var(--primary); font-size:13px}
+  .select{width:100%; margin-top:8px; padding:12px 14px; border-radius:14px;
+    border:1px solid var(--outlineVariant); background:var(--surfaceHigh);
+    color:var(--onSurface); font:inherit; font-size:14px; cursor:pointer}
+  .toggle{display:flex; gap:8px; margin-top:8px}
+  .toggle button{flex:1; padding:11px 8px; border-radius:13px; cursor:pointer;
+    border:1px solid var(--outlineVariant); background:transparent;
+    color:var(--onSurface); font:inherit; font-size:13px; transition:background .15s}
+  .toggle button.on{background:var(--primary); border-color:var(--primary);
+    color:var(--onPrimary); font-weight:600}
+  .customrow{display:none; gap:10px; margin-top:10px}
+  .customrow label{flex:1; font-size:11px; color:var(--onSurfaceVariant)}
+  .customrow input{width:100%; margin-top:4px; padding:10px 12px; border-radius:12px;
+    border:1px solid var(--outlineVariant); background:var(--surfaceHigh);
+    color:var(--onSurface); font:inherit; font-size:14px}
+  .paperchip{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-top:16px; padding:12px 14px; border-radius:16px;
+    background:var(--surfaceHigh); border:1px solid var(--outlineVariant)}
+  .paperchip b{font-size:13px}
+  .paperchip .hint{margin:2px 0 0; font-size:11px}
+  .chipbtn{border:1px solid var(--outline); background:transparent; color:var(--primary);
+    border-radius:20px; padding:8px 14px; font:inherit; font-size:12px;
+    font-weight:600; cursor:pointer; flex:0 0 auto}
+
+  .cropstage{position:relative; margin-top:14px; height:260px; border-radius:18px;
+    overflow:hidden; background:#0B0F0E; touch-action:none; user-select:none}
+  .cropstage img{position:absolute; left:0; top:0; max-width:none;
+    pointer-events:none; will-change:left, top, width, height}
+  #cropFrame{position:absolute; box-sizing:border-box; border:2px solid #fff;
+    box-shadow:0 0 0 9999px rgba(0,0,0,.55); cursor:move; touch-action:none;
+    background-image:linear-gradient(to right, rgba(255,255,255,.32) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.32) 1px, transparent 1px);
+    background-size:33.334% 33.334%; background-position:-1px -1px}
+  .label{margin-top:16px; font-size:14px; font-weight:500}
+  input[type=range]{width:100%; height:34px; accent-color:var(--primary); cursor:pointer; background:transparent}
+
+  .switch{position:relative; width:48px; height:28px; flex:0 0 auto}
+  .switch input{position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:2}
+  .switch .track{position:absolute; inset:0; border-radius:14px; background:var(--outlineVariant); transition:background .2s}
+  .switch .track::before{content:""; position:absolute; width:20px; height:20px; border-radius:50%; background:#fff; top:4px; left:4px; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .switch input:checked + .track{background:var(--primary)}
+  .switch input:checked + .track::before{transform:translateX(20px)}
+
+  .swatches{display:flex; gap:9px; overflow-x:auto; padding:8px 2px 4px; scrollbar-width:none}
+  .swatches::-webkit-scrollbar{display:none}
+  .swatch{width:32px; height:32px; border-radius:50%; flex:0 0 auto; cursor:pointer; border:2px solid transparent; box-shadow:0 0 0 1px var(--outlineVariant); transition:transform .12s}
+  .swatch:hover{transform:scale(1.08)}
+  .swatch.sel{border-color:var(--onSurface); box-shadow:0 0 0 2px var(--surface), 0 0 0 3px var(--onSurface)}
+
+  .effectlist{display:flex; gap:10px; overflow-x:auto; padding:16px 2px 6px; scrollbar-width:none}
+  .effectlist::-webkit-scrollbar{display:none}
+  .ecard{flex:0 0 auto; width:104px; border-radius:18px; overflow:hidden; cursor:pointer; background:var(--surfaceHigh); border:2px solid var(--outlineVariant); transition:border-color .15s}
+  .ecard.sel{border-color:var(--primary)}
+  .ecard img{display:block; width:100%; height:96px; object-fit:cover}
+  .ecard span{display:block; padding:6px 4px 8px; text-align:center; font-size:11px; color:var(--onSurface); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .palettelist{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px}
+  .pcard{display:flex; align-items:center; gap:10px; padding:10px; border-radius:16px; background:var(--surfaceHigh); border:1px solid var(--outlineVariant); cursor:pointer; transition:transform .12s}
+  .pcard:hover{transform:translateY(-1px)}
+  .pdot{width:34px; height:34px; border-radius:50%; flex:0 0 auto; box-shadow:0 0 0 1px var(--outlineVariant)}
+  .pmeta{min-width:0}
+  .phex{font-family:ui-monospace,Consolas,monospace; font-size:12px; color:var(--onSurface)}
+  .ppct{font-size:10px; color:var(--onSurfaceVariant)}
+
+  .photolist{display:flex; gap:10px; overflow-x:auto; padding:16px 2px 8px}
+  .photoItem{flex:0 0 auto; width:132px; border-radius:16px; overflow:hidden; border:1px solid var(--outlineVariant); background:var(--surfaceHigh); cursor:pointer; padding:0; color:inherit; font:inherit}
+  .photoItem img{display:block; width:100%; height:96px; object-fit:cover}
+  .photoItem span{display:block; padding:7px 4px 9px; font-size:11px; text-align:center}
+
+  .recenthead{display:flex; align-items:center; gap:8px}
+  .recenthead h2{flex:1; min-width:0}
+  .textlink{border:0; background:transparent; color:var(--primary); font:inherit; font-size:13px; font-weight:600; padding:8px 6px; cursor:pointer; border-radius:8px}
+  .textlink:hover{background:rgba(127,127,127,.12)}
+  .textlink:disabled{opacity:.45; cursor:default}
+  .textlink.danger{color:#DC2626}
+  .recentgrid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:14px}
+  .recentitem{position:relative; aspect-ratio:1 / 1; border-radius:14px; overflow:hidden; border:1px solid var(--outlineVariant); background:var(--surfaceHigh); cursor:pointer; padding:0; color:inherit; font:inherit}
+  .recentitem img{display:block; width:100%; height:100%; object-fit:cover}
+  .recentitem.sel{border:2px solid var(--primary)}
+  .recentitem.sel img{opacity:.72}
+  .recentitem .tick{position:absolute; top:6px; right:6px; width:24px; height:24px; border-radius:50%; background:var(--primary); color:var(--onPrimary); display:none; align-items:center; justify-content:center; font-size:14px; font-weight:700; box-shadow:0 0 0 1px var(--onPrimary)}
+  .recentitem.sel .tick{display:flex}
+  .recentfoot{display:flex; justify-content:flex-end; align-items:center; gap:4px; margin-top:8px}
+
+  .btn{width:100%; margin-top:20px; height:46px; border:0; border-radius:23px; background:var(--primary); color:var(--onPrimary); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:filter .15s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn:active{filter:brightness(.94)}
+  .btn.outlined{background:transparent; color:var(--primary); border:1px solid var(--outline)}
+  .btnrow{display:flex; gap:10px}
+  .btnrow .btn{flex:1}
+
+  .samplewrap{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:18px}
+  .sampleSwatch{width:112px; height:112px; border-radius:50%; box-shadow:0 0 0 1px var(--outlineVariant), 0 8px 20px rgba(0,0,0,.18)}
+  .sampleHex{font-family:ui-monospace,Consolas,monospace; font-size:22px; color:var(--onSurface)}
+
+  .menu{position:absolute; top:74px; right:12px; z-index:45; background:var(--surfaceHigh); border:1px solid var(--outlineVariant); border-radius:14px; padding:6px; min-width:200px; box-shadow:0 14px 34px rgba(0,0,0,.35); display:none}
+  .menu.open{display:block}
+  .menu button{display:block; width:100%; text-align:left; border:0; background:transparent; color:var(--onSurface); font:inherit; font-size:13px; padding:10px 12px; border-radius:9px; cursor:pointer}
+  .menu button:hover{background:rgba(127,127,127,.14)}
+
+  .toast{position:absolute; left:50%; bottom:104px; transform:translate(-50%,10px); z-index:60; background:#243330; color:#fff; font-size:12px; padding:10px 16px; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:82%; text-align:center}
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+  <div class="caption">
+    <h1>Grid Studio — interactive preview</h1>
+    <p>Same colours, strings, grid renderer, effects and palette logic as the Android build. Signed APK: <code>dist/GridStudio-1.0.0.apk</code></p>
+  </div>
+
+  <div class="frame">
+    <div class="device" id="device" data-theme="light">
+      <div class="notch"></div>
+
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="icons">
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx=".6"/><rect x="4" y="5" width="2.6" height="6" rx=".6"/><rect x="8" y="2.6" width="2.6" height="8.4" rx=".6"/><rect x="12" y="0" width="2.6" height="11" rx=".6"/></svg>
+          <svg width="15" height="11" viewBox="0 0 16 12" fill="currentColor"><path d="M8 10.6 6.1 8.7a2.7 2.7 0 0 1 3.8 0L8 10.6Zm-3.2-3.2L3.3 5.9a6.6 6.6 0 0 1 9.4 0l-1.5 1.5a4.5 4.5 0 0 0-6.4 0ZM1.4 4 0 2.6a10.4 10.4 0 0 1 16 0l-1.4 1.4a8.4 8.4 0 0 0-13.2 0Z"/></svg>
+          <svg width="22" height="11" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".8" y=".8" width="19" height="10.4" rx="3"/><rect x="2.6" y="2.6" width="13.4" height="6.8" rx="1.6" fill="currentColor" stroke="none"/><path d="M21.6 4v4" stroke-linecap="round"/></svg>
+        </span>
+      </div>
+
+      <div class="toolbar">
+        <div class="titles">
+          <h1>Grid Studio</h1>
+          <p>Draw with a grid</p>
+        </div>
+        <button class="iconbtn" id="btnDropper" title="Sample a colour">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 4.1a2.4 2.4 0 0 1 3.4 0l1.9 1.9a2.4 2.4 0 0 1 0 3.4l-2.5 2.6-5.3-5.3z"/><path d="M12.1 6.7 4.9 13.9 4.2 19.3l5.4-.7 7.2-7.2"/></svg>
+        </button>
+        <button class="iconbtn" id="btnMore" title="More options">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="4.6" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19.4" r="1.8"/></svg>
+        </button>
+      </div>
+
+      <div class="canvasCard" id="canvasCard">
+        <canvas id="view"></canvas>
+      </div>
+
+      <div class="bottombar">
+        <button data-sheet="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2.2"/><path d="m2.8 16.6 5.5-5.5 4.4 4.4 3-3 5.5 5.5"/><circle cx="8.1" cy="8.6" r="1.4" fill="currentColor" stroke="none"/></svg><span>Photo</span></button>
+        <button data-sheet="grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx=".8"/><path d="M4 9.33h16M4 14.67h16M9.33 4v16M14.67 4v16" stroke-width="1.4"/></svg><span>Grid</span></button>
+        <button data-sheet="effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.2 18.8 15.6 8.4"/><path d="M18 4.2v3.4M16.3 5.9h3.4M19.8 10.6v2.6M18.5 11.9h2.6" stroke-width="1.6"/></svg><span>Effect</span></button>
+        <button data-sheet="palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5C7.3 3.5 3.5 7.3 3.5 12s3.8 8.5 8.5 8.5c1.1 0 1.8-.8 1.4-1.8-.4-1 .2-2.1 1.3-2.1h1.9c2.2 0 3.9-1.7 3.9-3.9 0-5.1-3.8-9.2-8.5-9.2Z"/><circle cx="8" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.2" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.9" cy="9.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.3" cy="13.4" r="1.2" fill="currentColor" stroke="none"/></svg><span>Colour</span></button>
+        <button data-sheet="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.8M7.6 10.4 12 14.8l4.4-4.4"/><path d="M4.6 17.4v1.6a1.6 1.6 0 0 0 1.6 1.6h11.6a1.6 1.6 0 0 0 1.6-1.6v-1.6"/></svg><span>Save</span></button>
+        <button data-action="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8.2 10.9 15.8 6.9M8.2 13.1l7.6 4" stroke-linecap="round"/><circle cx="6.4" cy="12" r="2.1"/><circle cx="17.6" cy="5.8" r="2.1"/><circle cx="17.6" cy="18.2" r="2.1"/></svg><span>Share</span></button>
+      </div>
+
+      <div class="scrim" id="scrim"></div>
+
+      <section class="sheet" id="sheet-grid">
+        <div class="handle"></div>
+        <h2>Grid</h2>
+        <p class="sub">Tune the guides until the reference feels effortless to follow.</p>
+        <div class="row"><span>Show grid</span><label class="switch"><input type="checkbox" id="gShow" checked><span class="track"></span></label></div>
+        <div class="label">Paper size</div>
+        <select id="pSize" class="select">
+          <option value="0">A5</option>
+          <option value="1" selected>A4</option>
+          <option value="2">A3</option>
+          <option value="3">A2</option>
+          <option value="4">A1</option>
+          <option value="5">A0</option>
+          <option value="6">Custom</option>
+        </select>
+        <div class="toggle" id="pOrient">
+          <button data-orient="p" class="on">Vertical</button>
+          <button data-orient="l">Horizontal</button>
+        </div>
+        <div class="customrow" id="pCustom">
+          <label>Width (mm)<input id="pW" type="number" min="50" max="1000" step="1" value="210"></label>
+          <label>Height (mm)<input id="pH" type="number" min="50" max="1000" step="1" value="297"></label>
+        </div>
+        <div class="sliderlabel"><span>Cell size</span><b id="gCellVal">15.0 mm</b></div>
+        <input type="range" id="gCell" min="10" max="50" step="0.5" value="15">
+        <p class="hint" id="gSummary">A4 portrait · 14 × 20 cells</p>
+        <div class="sliderlabel"><span>Line weight</span><b id="gWeightVal">1.5 pt</b></div>
+        <input type="range" id="gWeight" min="0.5" max="5" step="0.25" value="1.5">
+        <div class="label">Line colour</div>
+        <div class="swatches" id="gSwatches"></div>
+        <div class="row"><span>Cell numbers</span><label class="switch"><input type="checkbox" id="gLabels" checked><span class="track"></span></label></div>
+        <p class="hint">Number the columns and rows in the paper margin.</p>
+        <div class="row"><span>Diagonal guides</span><label class="switch"><input type="checkbox" id="gDiagonal"><span class="track"></span></label></div>
+        <p class="hint">Both diagonals in every cell help with curves and angles.</p>
+        <div class="row"><span>Radial guides</span><label class="switch"><input type="checkbox" id="gRadial"><span class="track"></span></label></div>
+        <p class="hint">A centre cross with rays to the corners, useful for portraits.</p>
+        <button class="btn" data-close>Done</button>
+      </section>
+
+      <section class="sheet" id="sheet-effects">
+        <div class="handle"></div>
+        <h2>Effect</h2>
+        <p class="sub">A look that makes shapes easier to read. The grid always stays on top.</p>
+        <div class="effectlist" id="effectList"></div>
+        <div class="sliderlabel"><span>Strength</span><b id="eStrengthVal">100%</b></div>
+        <input type="range" id="eStrength" min="0" max="100" step="1" value="100">
+        <button class="btn" data-close>Done</button>
+      </section>
+
+      <section class="sheet" id="sheet-palette">
+        <div class="handle"></div>
+        <h2>Palette</h2>
+        <p class="sub">Colours pulled from this photo. Tap one to paint the grid with it.</p>
+        <div class="palettelist" id="paletteList"></div>
+        <button class="btn" data-close>Done</button>
+      </section>
+
+      <section class="sheet" id="sheet-photo">
+        <div class="handle"></div>
+        <h2>Choose a photo</h2>
+        <p class="sub">In the Android build this opens the system photo picker. In this preview, pick a sample scene.</p>
+        <div class="paperchip">
+          <div>
+            <b id="photoPaper">A4 · portrait</b>
+            <div class="hint" id="photoCells">14 × 20 cells · 15.0 mm</div>
+          </div>
+          <button class="chipbtn" id="btnPhotoPaper">Paper</button>
+        </div>
+        <div class="photolist" id="photoList"></div>
+        <button class="btn outlined" data-close>Cancel</button>
+      </section>
+
+      <section class="sheet" id="sheet-crop">
+        <div class="handle"></div>
+        <h2>Choose portion</h2>
+        <p class="sub">This frame matches your paper and never changes. Drag it to move it, or pinch to zoom and pan the photo underneath.</p>
+        <div class="cropstage" id="cropStage">
+          <img id="cropImage" alt="Chosen photo">
+          <div id="cropFrame"></div>
+        </div>
+        <p class="hint" id="cropFraction" style="text-align:center; margin-top:10px"></p>
+        <button class="btn" id="btnUseCrop">Use this portion</button>
+      </section>
+
+      <section class="sheet" id="sheet-recents">
+        <div class="handle"></div>
+        <div class="recenthead">
+          <h2>Recent images</h2>
+          <button class="textlink" id="btnRecentSelect">Select</button>
+        </div>
+        <p class="sub" id="recentSubtitle">Photos you used in Grid Studio, stored privately on this device.</p>
+        <div class="recentgrid" id="recentGrid"></div>
+        <p class="hint" id="recentEmpty" style="display:none">No recent images yet. Open a photo to start.</p>
+        <div class="recentfoot">
+          <button class="textlink danger" id="btnDeleteSelected" style="display:none">Delete</button>
+          <button class="textlink" id="btnClearRecents">Clear all</button>
+          <button class="textlink" data-close>Close</button>
+        </div>
+      </section>
+
+      <section class="sheet" id="sheet-save">
+        <div class="handle"></div>
+        <h2>Save image</h2>
+        <p class="sub">Export the reference with or without the grid.</p>
+        <div class="row"><span>Include grid</span><label class="switch"><input type="checkbox" id="sInclude" checked><span class="track"></span></label></div>
+        <button class="btn" id="btnSaveNow">Save image</button>
+      </section>
+
+      <section class="sheet" id="sheet-sample">
+        <div class="handle"></div>
+        <h2>Sampled colour</h2>
+        <div class="samplewrap">
+          <div class="sampleSwatch" id="sampleSwatch"></div>
+          <div class="sampleHex" id="sampleHex">#FFFFFF</div>
+          <p class="hint center">Tap anywhere on the photo to sample a colour</p>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="btnUseSample">Use for grid</button>
+          <button class="btn outlined" id="btnCopySample">Copy hex</button>
+        </div>
+      </section>
+
+      <section class="sheet" id="sheet-info">
+        <div class="handle"></div>
+        <h2 id="infoTitle">About Grid Studio</h2>
+        <p class="sub" id="infoBody" style="white-space:pre-line; margin-top:12px"></p>
+        <button class="btn outlined" data-close>Close</button>
+      </section>
+
+      <div class="menu" id="menu">
+        <button data-menu="photo">Open photo</button>
+        <button data-menu="recents">Recent images</button>
+        <button data-menu="reset">Reset view</button>
+        <button data-menu="theme">Switch to dark theme</button>
+        <button data-menu="about">About Grid Studio</button>
+        <button data-menu="privacy">Privacy</button>
+        <button data-menu="feedback">Suggestion &amp; feedback</button>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const device = $('device');
+const view = $('view');
+const vctx = view.getContext('2d');
+const SRC_W = 1200, SRC_H = 900;
+const src = document.createElement('canvas'); src.width = SRC_W; src.height = SRC_H;
+const sctx = src.getContext('2d');
+const work = document.createElement('canvas'); work.width = SRC_W; work.height = SRC_H;
+const wctx = work.getContext('2d');
+
+const EFFECT_NAMES = ['Original','Mono','Sepia','Invert','Warm','Cool','Vintage','Punch','Fade','Posterize','Sketch','Vignette'];
+const SWATCHES = ['#FFFFFF','#101010','#EF4444','#F59E0B','#22C55E','#06B6D4','#3B82F6','#A855F7','#EC4899','#94A3B8'];
+
+const PAPER_SIZES = [[148,210],[210,297],[297,420],[420,594],[594,841],[841,1189]];
+const grid = {
+  show:true, color:'#FFFFFF', stroke:1.5, labels:true, diagonal:false, radial:false,
+  paper:{ index:1, landscape:false, w:210, h:297 },
+  cellMm:15
+};
+let effectIndex = 0, strength = 100;
+let originalData = null;
+let photoCrop = null;
+let cropState = null;
+let pendingScene = 0;
+let pickMode = false;
+let sampleColor = '#FFFFFF';
+let layout = null;
+let cachedIndex = -1, cachedBase = null, cachedStrength = -1, cachedBlend = null;
+
+/* ---------- paper model (ported from PaperSpec / GridSettings) ---------- */
+function paperMm() {
+  const p = grid.paper;
+  let w, h;
+  if (p.index < PAPER_SIZES.length) { w = PAPER_SIZES[p.index][0]; h = PAPER_SIZES[p.index][1]; }
+  else { w = p.w; h = p.h; }
+  return p.landscape ? { w:h, h:w } : { w, h };
+}
+function paperName() {
+  return ['A5','A4','A3','A2','A1','A0','Custom'][grid.paper.index];
+}
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function cellCounts() {
+  const mm = paperMm();
+  return {
+    cols: clamp(Math.round(mm.w / grid.cellMm), 2, 200),
+    rows: clamp(Math.round(mm.h / grid.cellMm), 2, 300)
+  };
+}
+function makeLayout(x, y, w, h, showLabels) {
+  if (showLabels === undefined) showLabels = grid.labels;
+  const mm = paperMm();
+  const n = cellCounts();
+  const cellWmm = mm.w / n.cols;
+  const draw = { x, y, w, h };
+  const cellW = draw.w / n.cols, cellH = draw.h / n.rows;
+  const bandMm = showLabels ? clamp(cellWmm * 0.34 + 4, 7, 16) : 0;
+  const labelBand = bandMm * (w / mm.w);
+  return {
+    page:{ x, y, w, h }, draw, cols:n.cols, rows:n.rows, cellW, cellH, labelBand,
+    pxPerMm: w / mm.w,
+    labelPx: Math.max(0, Math.min(Math.min(cellW, cellH) * 0.34, labelBand * 0.58))
+  };
+}
+
+/* ---------- sample scenes ---------- */
+function mountain(c, w, h, pts) {
+  c.beginPath();
+  pts.forEach(([x, y], i) => i ? c.lineTo(x * w, y * h) : c.moveTo(x * w, y * h));
+  c.closePath(); c.fill();
+}
+
+function drawSunset(c, w, h) {
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#1E1B4B'); sky.addColorStop(.35, '#7C2D5B');
+  sky.addColorStop(.62, '#E2556E'); sky.addColorStop(.78, '#F59E0B'); sky.addColorStop(1, '#FCD34D');
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+
+  const sx = w * .64, sy = h * .42, sr = w * .095;
+  const glow = c.createRadialGradient(sx, sy, sr * .6, sx, sy, w * .30);
+  glow.addColorStop(0, 'rgba(255,246,200,.85)');
+  glow.addColorStop(.35, 'rgba(255,210,120,.35)');
+  glow.addColorStop(1, 'rgba(255,180,80,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#FFF8D6'; c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill();
+
+  c.fillStyle = 'rgba(60,20,60,.25)';
+  [[.18,.20,.22,.03],[.38,.12,.16,.022],[.78,.18,.18,.026]].forEach(([x,y,rw,rh]) => {
+    c.beginPath(); c.ellipse(w*x, h*y, w*rw, h*rh, 0, 0, 7); c.fill();
+  });
+
+  c.fillStyle = '#3B1E4E';
+  mountain(c, w, h, [[0,.72],[.18,.52],[.34,.66],[.52,.46],[.72,.64],[.86,.55],[1,.68],[1,1],[0,1]]);
+  c.fillStyle = '#26123A';
+  mountain(c, w, h, [[0,.80],[.14,.66],[.30,.78],[.48,.62],[.66,.79],[.84,.70],[1,.80],[1,1],[0,1]]);
+
+  const water = c.createLinearGradient(0, h*.8, 0, h);
+  water.addColorStop(0, '#4A1E45'); water.addColorStop(1, '#160C22');
+  c.fillStyle = water; c.fillRect(0, h*.8, w, h*.2);
+  c.fillStyle = 'rgba(255,220,140,.20)';
+  for (let i = 0; i < 9; i++) {
+    const ww = w * (.12 - i * .008);
+    c.fillRect(sx - ww/2, h*.82 + i*h*.018, ww, h*.006);
+  }
+}
+
+function drawPortrait(c, w, h) {
+  const bg = c.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#0F766E'); bg.addColorStop(.55, '#115E59'); bg.addColorStop(1, '#042F2E');
+  c.fillStyle = bg; c.fillRect(0, 0, w, h);
+
+  const halo = c.createRadialGradient(w*.5, h*.42, h*.1, w*.5, h*.42, h*.55);
+  halo.addColorStop(0, 'rgba(94,234,212,.35)'); halo.addColorStop(1, 'rgba(94,234,212,0)');
+  c.fillStyle = halo; c.fillRect(0, 0, w, h);
+
+  c.fillStyle = '#0B4F4A';
+  c.beginPath(); c.ellipse(w*.5, h*.98, w*.34, h*.30, 0, Math.PI, 0); c.fill();
+
+  c.fillStyle = '#C98A6B'; c.fillRect(w*.455, h*.60, w*.09, h*.14);
+  c.fillStyle = '#E0A47F';
+  c.beginPath(); c.ellipse(w*.5, h*.44, w*.155, h*.20, 0, 0, 7); c.fill();
+
+  c.fillStyle = '#1F1B16';
+  c.beginPath(); c.ellipse(w*.5, h*.355, w*.17, h*.135, 0, Math.PI, 0); c.fill();
+  c.beginPath(); c.ellipse(w*.355, h*.42, w*.045, h*.10, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(w*.645, h*.42, w*.045, h*.10, 0, 0, 7); c.fill();
+
+  c.fillStyle = '#2A211B';
+  c.beginPath(); c.ellipse(w*.452, h*.445, w*.016, h*.010, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(w*.548, h*.445, w*.016, h*.010, 0, 0, 7); c.fill();
+  c.strokeStyle = '#2A211B'; c.lineWidth = w*.006; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(w*.428, h*.415); c.quadraticCurveTo(w*.452, h*.405, w*.476, h*.415); c.stroke();
+  c.beginPath(); c.moveTo(w*.524, h*.415); c.quadraticCurveTo(w*.548, h*.405, w*.572, h*.415); c.stroke();
+
+  c.strokeStyle = 'rgba(120,60,40,.55)'; c.lineWidth = w*.005;
+  c.beginPath(); c.moveTo(w*.5, h*.46); c.quadraticCurveTo(w*.508, h*.49, w*.498, h*.50); c.stroke();
+
+  c.fillStyle = '#B4555B';
+  c.beginPath(); c.ellipse(w*.5, h*.535, w*.038, h*.014, 0, 0, 7); c.fill();
+  c.fillStyle = '#FCD34D';
+  c.beginPath(); c.arc(w*.345, h*.49, w*.011, 0, 7); c.fill();
+  c.beginPath(); c.arc(w*.655, h*.49, w*.011, 0, 7); c.fill();
+}
+
+function drawStill(c, w, h) {
+  const wall = c.createLinearGradient(0, 0, 0, h);
+  wall.addColorStop(0, '#FEF3C7'); wall.addColorStop(.62, '#F5D9A8'); wall.addColorStop(1, '#E7B87A');
+  c.fillStyle = wall; c.fillRect(0, 0, w, h);
+
+  const light = c.createRadialGradient(w*.22, h*.18, w*.02, w*.22, h*.18, w*.55);
+  light.addColorStop(0, 'rgba(255,255,255,.65)'); light.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = light; c.fillRect(0, 0, w, h);
+
+  c.fillStyle = '#8B5E3C'; c.fillRect(0, h*.68, w, h*.32);
+  c.fillStyle = '#6F482B'; c.fillRect(0, h*.68, w, h*.02);
+  c.fillStyle = 'rgba(60,30,10,.18)';
+  c.beginPath(); c.ellipse(w*.5, h*.90, w*.30, h*.035, 0, 0, 7); c.fill();
+
+  c.fillStyle = '#0F766E';
+  c.beginPath(); c.moveTo(w*.42, h*.70);
+  c.bezierCurveTo(w*.36, h*.62, w*.38, h*.50, w*.455, h*.47);
+  c.lineTo(w*.545, h*.47);
+  c.bezierCurveTo(w*.62, h*.50, w*.64, h*.62, w*.58, h*.70);
+  c.closePath(); c.fill();
+  c.fillStyle = '#0B5E57'; c.fillRect(w*.455, h*.455, w*.09, h*.02);
+
+  c.strokeStyle = '#3F6212'; c.lineWidth = w*.006; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(w*.50, h*.46); c.quadraticCurveTo(w*.47, h*.34, w*.42, h*.27); c.stroke();
+  c.beginPath(); c.moveTo(w*.50, h*.46); c.quadraticCurveTo(w*.54, h*.33, w*.59, h*.26); c.stroke();
+
+  [[.42,.27],[.59,.26]].forEach(([x, y]) => {
+    c.fillStyle = '#EC4899';
+    for (let k = 0; k < 5; k++) {
+      const a = k * Math.PI * 2 / 5;
+      c.beginPath();
+      c.ellipse(w*x + Math.cos(a)*w*.018, h*y + Math.sin(a)*w*.018, w*.017, w*.012, a, 0, 7);
+      c.fill();
+    }
+    c.fillStyle = '#FCD34D';
+    c.beginPath(); c.arc(w*x, h*y, w*.010, 0, 7); c.fill();
+  });
+
+  c.fillStyle = '#F97316'; c.beginPath(); c.arc(w*.68, h*.79, w*.055, 0, 7); c.fill();
+  c.fillStyle = '#EF4444'; c.beginPath(); c.arc(w*.77, h*.82, w*.045, 0, 7); c.fill();
+  c.fillStyle = '#84CC16';
+  c.beginPath(); c.ellipse(w*.60, h*.83, w*.05, h*.042, -.3, 0, 7); c.fill();
+}
+
+const SCENES = [drawSunset, drawPortrait, drawStill];
+
+function loadScene(index) {
+  SCENES[index](sctx, SRC_W, SRC_H);
+  originalData = sctx.getImageData(0, 0, SRC_W, SRC_H);
+  cachedIndex = -1; cachedBase = null; cachedStrength = -1; cachedBlend = null;
+  render();
+}
+
+/* ---------- portion picker (mirrors CropActivity / CropView) ---------- */
+function openCrop(index) {
+  pendingScene = index;
+  photoCrop = null;
+  loadScene(index);
+  effectsBuilt = false;
+  paletteBuilt = false;
+  $('effectList').innerHTML = '';
+  $('paletteList').innerHTML = '';
+  $('cropImage').src = src.toDataURL('image/png');
+  openSheet('sheet-crop');
+  resizeCropStage();
+}
+
+function resizeCropStage() {
+  const stage = $('cropStage');
+  if (!stage || !stage.clientWidth || !stage.clientHeight) return;
+  const W = stage.clientWidth, H = stage.clientHeight, pad = 16;
+  const aspect = layout ? layout.draw.w / layout.draw.h : 0.7;
+
+  // Fixed frame: shape comes from the paper, never from the photo.
+  let fw = Math.max(1, W - pad * 2);
+  let fh = fw / aspect;
+  if (fh > H - pad * 2) { fh = Math.max(1, H - pad * 2); fw = fh * aspect; }
+  fw *= 0.8;
+  fh *= 0.8;
+  const frame = { x: (W - fw) / 2, y: (H - fh) / 2, w: fw, h: fh };
+
+  // Smallest zoom that still covers the fixed frame.
+  const minScale = Math.max(fw / SRC_W, fh / SRC_H);
+  // Start with the photo filling the stage so the frame has room to move
+  // both horizontally and vertically straight away.
+  const homeScale = Math.max(minScale, W / SRC_W, H / SRC_H);
+  const scale = homeScale;
+  cropState = {
+    frame, scale, minScale, maxScale: homeScale * 8,
+    offsetX: frame.x + fw / 2 - SRC_W * scale / 2,
+    offsetY: frame.y + fh / 2 - SRC_H * scale / 2,
+    pointers: new Map(), mode: null,
+    lastX: 0, lastY: 0, lastFocusX: 0, lastFocusY: 0, lastDistance: 0
+  };
+  clampCropImage();
+  paintCrop();
+}
+
+/* Keep the fixed frame fully covered by the photo. */
+function clampCropImage() {
+  const s = cropState;
+  if (!s) return;
+  s.scale = clamp(s.scale, s.minScale, s.maxScale);
+  const iw = SRC_W * s.scale, ih = SRC_H * s.scale;
+  s.offsetX = clamp(s.offsetX, s.frame.x + s.frame.w - iw, s.frame.x);
+  s.offsetY = clamp(s.offsetY, s.frame.y + s.frame.h - ih, s.frame.y);
+}
+
+function paintCrop() {
+  if (!cropState) return;
+  const s = cropState, f = s.frame;
+  const el = $('cropFrame');
+  el.style.left = f.x + 'px';
+  el.style.top = f.y + 'px';
+  el.style.width = f.w + 'px';
+  el.style.height = f.h + 'px';
+
+  const img = $('cropImage');
+  img.style.left = s.offsetX + 'px';
+  img.style.top = s.offsetY + 'px';
+  img.style.width = (SRC_W * s.scale) + 'px';
+  img.style.height = (SRC_H * s.scale) + 'px';
+
+  const pct = Math.max(1,
+    Math.round(100 * f.w * f.h / (SRC_W * s.scale * SRC_H * s.scale)));
+  $('cropFraction').textContent =
+    'Keeping ' + pct + '% of the photo · pinch to zoom the photo';
+}
+
+function cropPoint(e) {
+  const box = $('cropStage').getBoundingClientRect();
+  return { x: e.clientX - box.left, y: e.clientY - box.top };
+}
+
+function startCropPinch() {
+  const s = cropState;
+  const pts = [...s.pointers.values()];
+  if (pts.length < 2) { s.mode = 'move'; return; }
+  s.mode = 'pinch';
+  s.lastFocusX = (pts[0].x + pts[1].x) / 2;
+  s.lastFocusY = (pts[0].y + pts[1].y) / 2;
+  s.lastDistance = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+}
+
+function cropPointerDown(e) {
+  const s = cropState;
+  if (!s) return;
+  e.preventDefault();
+  const p = cropPoint(e);
+  s.pointers.set(e.pointerId, p);
+  try { $('cropStage').setPointerCapture(e.pointerId); } catch (ignored) { }
+  if (s.pointers.size >= 2) {
+    startCropPinch();
+  } else {
+    s.mode = 'move';
+    s.lastX = p.x;
+    s.lastY = p.y;
+  }
+}
+
+function cropPointerMove(e) {
+  const s = cropState;
+  if (!s || !s.pointers.has(e.pointerId)) return;
+  e.preventDefault();
+  const p = cropPoint(e);
+  s.pointers.set(e.pointerId, p);
+
+  if (s.pointers.size >= 2) {
+    if (s.mode !== 'pinch') startCropPinch();
+    const pts = [...s.pointers.values()];
+    const fx = (pts[0].x + pts[1].x) / 2;
+    const fy = (pts[0].y + pts[1].y) / 2;
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+
+    if (s.lastDistance > 1 && dist > 1) {
+      const target = clamp(s.scale * (dist / s.lastDistance), s.minScale, s.maxScale);
+      const bx = (fx - s.offsetX) / s.scale;
+      const by = (fy - s.offsetY) / s.scale;
+      s.scale = target;
+      s.offsetX = fx - bx * s.scale;
+      s.offsetY = fy - by * s.scale;
+    }
+    // Moving the two-finger midpoint pans the photo under the frame.
+    s.offsetX += fx - s.lastFocusX;
+    s.offsetY += fy - s.lastFocusY;
+    s.lastFocusX = fx;
+    s.lastFocusY = fy;
+    s.lastDistance = dist;
+    clampCropImage();
+    paintCrop();
+    return;
+  }
+
+  if (s.mode === 'move') {
+    const stage = $('cropStage');
+    const iw = SRC_W * s.scale, ih = SRC_H * s.scale;
+    const minLeft = Math.max(s.offsetX, 0);
+    const maxLeft = Math.min(s.offsetX + iw - s.frame.w, stage.clientWidth - s.frame.w);
+    const minTop = Math.max(s.offsetY, 0);
+    const maxTop = Math.min(s.offsetY + ih - s.frame.h, stage.clientHeight - s.frame.h);
+    s.frame.x = clamp(s.frame.x + (p.x - s.lastX), minLeft, maxLeft);
+    s.frame.y = clamp(s.frame.y + (p.y - s.lastY), minTop, maxTop);
+    s.lastX = p.x;
+    s.lastY = p.y;
+    paintCrop();
+  }
+}
+
+function cropPointerUp(e) {
+  const s = cropState;
+  if (!s) return;
+  if (e && e.pointerId !== undefined) s.pointers.delete(e.pointerId);
+  else s.pointers.clear();
+
+  if (s.pointers.size >= 2) {
+    startCropPinch();
+  } else if (s.pointers.size === 1) {
+    const p = [...s.pointers.values()][0];
+    s.mode = 'move';
+    s.lastX = p.x;
+    s.lastY = p.y;
+  } else {
+    s.mode = null;
+  }
+}
+
+function useCrop() {
+  const s = cropState;
+  if (!s) return;
+  const denomW = SRC_W * s.scale, denomH = SRC_H * s.scale;
+  photoCrop = {
+    x: clamp((s.frame.x - s.offsetX) / denomW, 0, 1),
+    y: clamp((s.frame.y - s.offsetY) / denomH, 0, 1),
+    w: clamp(s.frame.w / denomW, 0, 1),
+    h: clamp(s.frame.h / denomH, 0, 1)
+  };
+  render();
+  closeSheets();
+  toast('Portion set');
+}
+
+/* ---------- effects (ported from EffectsEngine.java) ---------- */
+function clamp255(v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
+
+function applyEffect(input, index) {
+  const out = new ImageData(new Uint8ClampedArray(input.data), input.width, input.height);
+  const s = input.data, d = out.data, w = input.width, h = input.height;
+
+  const lum = (r, g, b) => (299 * r + 587 * g + 114 * b) / 1000;
+
+  if (index === 1) {
+    for (let i = 0; i < d.length; i += 4) {
+      const v = lum(s[i], s[i+1], s[i+2]);
+      d[i] = d[i+1] = d[i+2] = v;
+    }
+  } else if (index === 2) {
+    for (let i = 0; i < d.length; i += 4) {
+      const r = s[i], g = s[i+1], b = s[i+2];
+      d[i]   = clamp255(.393*r + .769*g + .189*b);
+      d[i+1] = clamp255(.349*r + .686*g + .168*b);
+      d[i+2] = clamp255(.272*r + .534*g + .131*b);
+    }
+  } else if (index === 3) {
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = 255 - s[i]; d[i+1] = 255 - s[i+1]; d[i+2] = 255 - s[i+2];
+    }
+  } else if (index === 4) {
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = clamp255(s[i] + 20); d[i+1] = clamp255(s[i+1] + 6); d[i+2] = clamp255(s[i+2] - 16);
+    }
+  } else if (index === 5) {
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = clamp255(s[i] - 18); d[i+1] = clamp255(s[i+1] + 4); d[i+2] = clamp255(s[i+2] + 22);
+    }
+  } else if (index === 6) {
+    for (let i = 0; i < d.length; i += 4) {
+      const r = s[i], g = s[i+1], b = s[i+2];
+      const sr = clamp255(.393*r + .769*g + .189*b);
+      const sg = clamp255(.349*r + .686*g + .168*b);
+      const sb = clamp255(.272*r + .534*g + .131*b);
+      d[i] = clamp255(28 + sr * .80);
+      d[i+1] = clamp255(22 + sg * .78);
+      d[i+2] = clamp255(16 + sb * .74);
+    }
+  } else if (index === 7) {
+    for (let i = 0; i < d.length; i += 4) {
+      const r = s[i], g = s[i+1], b = s[i+2];
+      const l = lum(r, g, b);
+      let nr = clamp255(l + (r - l) * 1.35), ng = clamp255(l + (g - l) * 1.35), nb = clamp255(l + (b - l) * 1.35);
+      d[i]   = clamp255((nr - 128) * 1.18 + 128);
+      d[i+1] = clamp255((ng - 128) * 1.18 + 128);
+      d[i+2] = clamp255((nb - 128) * 1.18 + 128);
+    }
+  } else if (index === 8) {
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = clamp255(26 + s[i] * .80);
+      d[i+1] = clamp255(24 + s[i+1] * .80);
+      d[i+2] = clamp255(30 + s[i+2] * .80);
+    }
+  } else if (index === 9) {
+    const q = (v) => { const step = 64; return clamp255(Math.floor(v / step) * step + step / 2); };
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = q(s[i]); d[i+1] = q(s[i+1]); d[i+2] = q(s[i+2]);
+    }
+  } else if (index === 10) {
+    const gray = new Uint8Array(w * h);
+    for (let p = 0, i = 0; p < gray.length; p++, i += 4) gray[p] = lum(s[i], s[i+1], s[i+2]);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        let gx = 0, gy = 0;
+        if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+          const tl = gray[p-w-1], tc = gray[p-w], tr = gray[p-w+1];
+          const ml = gray[p-1], mr = gray[p+1];
+          const bl = gray[p+w-1], bc = gray[p+w], br = gray[p+w+1];
+          gx = -tl - 2*ml - bl + tr + 2*mr + br;
+          gy = -tl - 2*tc - tr + bl + 2*bc + br;
+        }
+        const mag = Math.min(255, Math.sqrt(gx*gx + gy*gy));
+        let v = 255 - mag;
+        v = v < 64 ? 0 : clamp255((v - 64) * 255 / 191);
+        const i = p * 4;
+        d[i] = d[i+1] = d[i+2] = v;
+      }
+    }
+  } else if (index === 11) {
+    const cx = w / 2, cy = h / 2, max = Math.sqrt(cx*cx + cy*cy);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = (x - cx) / max, dy = (y - cy) / max;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        let f = 1 - .80 * Math.max(0, (dist - .30) / .70);
+        if (f < .18) f = .18;
+        const i = (y * w + x) * 4;
+        d[i] = clamp255(s[i] * f);
+        d[i+1] = clamp255(s[i+1] * f);
+        d[i+2] = clamp255(s[i+2] * f);
+      }
+    }
+  }
+  return out;
+}
+
+function blend(a, b, pct) {
+  const out = new ImageData(new Uint8ClampedArray(a.data), a.width, a.height);
+  const inv = 100 - pct, d = out.data, x = a.data, y = b.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i]   = (x[i] * inv + y[i] * pct) / 100;
+    d[i+1] = (x[i+1] * inv + y[i+1] * pct) / 100;
+    d[i+2] = (x[i+2] * inv + y[i+2] * pct) / 100;
+  }
+  return out;
+}
+
+function processedData() {
+  if (!originalData) return null;
+  if (effectIndex === 0 || strength === 0) return originalData;
+  if (cachedIndex !== effectIndex) {
+    cachedBase = applyEffect(originalData, effectIndex);
+    cachedIndex = effectIndex;
+    cachedStrength = -1; cachedBlend = null;
+  }
+  if (strength === 100) return cachedBase;
+  if (cachedStrength !== strength) {
+    cachedBlend = blend(originalData, cachedBase, strength);
+    cachedStrength = strength;
+  }
+  return cachedBlend;
+}
+
+/* ---------- palette (ported from PaletteEngine.java) ---------- */
+function computePalette(count) {
+  const sw = 96, sh = Math.max(1, Math.round(sw * SRC_H / SRC_W));
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, sw, sh);
+  const data = cx.getImageData(0, 0, sw, sh).data;
+
+  const keyed = [];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i+3] > 16) {
+      const rgb = (data[i] << 16) | (data[i+1] << 8) | data[i+2];
+      const l = (299 * data[i] + 587 * data[i+1] + 114 * data[i+2]) / 1000;
+      keyed.push([l, rgb]);
+    }
+  }
+  if (!keyed.length) return [{ hex:'#FFFFFF', pct:100 }];
+  keyed.sort((a, b) => a[0] - b[0]);
+
+  const n = keyed.length, k = Math.min(count, n);
+  const cents = [];
+  for (let i = 0; i < k; i++) {
+    const idx = Math.min(n - 1, Math.floor(((i + .5) / k) * n));
+    cents.push(keyed[idx][1]);
+  }
+  const assign = new Int32Array(n);
+  const sumR = new Float64Array(k), sumG = new Float64Array(k), sumB = new Float64Array(k);
+  const counts = new Int32Array(k);
+
+  for (let iter = 0; iter < 10; iter++) {
+    sumR.fill(0); sumG.fill(0); sumB.fill(0); counts.fill(0);
+    for (let i = 0; i < n; i++) {
+      const rgb = keyed[i][1];
+      const r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+      let best = 0, bestD = Infinity;
+      for (let cI = 0; cI < k; cI++) {
+        const cr = (cents[cI] >> 16) & 255, cg = (cents[cI] >> 8) & 255, cb = cents[cI] & 255;
+        const dr = r - cr, dg = g - cg, db = b - cb;
+        const dd = dr*dr + dg*dg + db*db;
+        if (dd < bestD) { bestD = dd; best = cI; }
+      }
+      assign[i] = best;
+      sumR[best] += r; sumG[best] += g; sumB[best] += b; counts[best]++;
+    }
+    for (let cI = 0; cI < k; cI++) {
+      if (counts[cI] > 0) {
+        cents[cI] = (Math.round(sumR[cI] / counts[cI]) << 16) |
+                    (Math.round(sumG[cI] / counts[cI]) << 8) |
+                     Math.round(sumB[cI] / counts[cI]);
+      }
+    }
+  }
+
+  const finalCounts = new Int32Array(k);
+  for (let i = 0; i < n; i++) finalCounts[assign[i]]++;
+  const order = [...Array(k).keys()].sort((a, b) => finalCounts[b] - finalCounts[a]);
+
+  return order.filter(i => finalCounts[i] > 0).map(i => {
+    const rgb = cents[i];
+    const hex = '#' + [ (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255 ]
+      .map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    return { hex, pct: Math.round(finalCounts[i] / n * 100) };
+  });
+}
+
+/* ---------- page renderer (ported from PaperLayout / GridRenderer.java) ---------- */
+const INK = '#16201E';
+
+function drawPhotoRect(c, img, rect, cropRect) {
+  if (!img || rect.w < 1 || rect.h < 1) return;
+  const sx = cropRect ? img.width * cropRect.x : 0;
+  const sy = cropRect ? img.height * cropRect.y : 0;
+  const sw = cropRect ? img.width * cropRect.w : img.width;
+  const sh = cropRect ? img.height * cropRect.h : img.height;
+  const scale = Math.max(rect.w / sw, rect.h / sh);
+  const dw = sw * scale, dh = sh * scale;
+  const dx = rect.x + (rect.w - dw) / 2, dy = rect.y + (rect.h - dh) / 2;
+  c.save();
+  c.beginPath(); c.rect(rect.x, rect.y, rect.w, rect.h); c.clip();
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  c.restore();
+}
+
+function paintGrid(c, lay, fixedWidth) {
+  if (!grid.show && !grid.diagonal && !grid.radial && !grid.labels) return;
+  const d = lay.draw;
+  if (d.w < 4 || d.h < 4) return;
+
+  c.save();
+  c.beginPath(); c.rect(d.x, d.y, d.w, d.h); c.clip();
+  c.strokeStyle = grid.color;
+  if (fixedWidth > 0) {
+    // Editor preview: a fixed hairline that does not grow with zoom.
+    c.lineWidth = fixedWidth;
+  } else {
+    // Export: physical stroke, 1 pt = 0.3528 mm.
+    c.lineWidth = Math.max(1, grid.stroke * 0.3528 * lay.pxPerMm);
+  }
+  c.lineCap = 'round'; c.lineJoin = 'round';
+
+  if (grid.show) {
+    for (let i = 1; i < lay.cols; i++) {
+      const x = d.x + i * lay.cellW;
+      c.beginPath(); c.moveTo(x, d.y); c.lineTo(x, d.y + d.h); c.stroke();
+    }
+    for (let j = 1; j < lay.rows; j++) {
+      const y = d.y + j * lay.cellH;
+      c.beginPath(); c.moveTo(d.x, y); c.lineTo(d.x + d.w, y); c.stroke();
+    }
+    c.strokeRect(d.x, d.y, d.w, d.h);
+  }
+  if (grid.diagonal) {
+    for (let j = 0; j < lay.rows; j++) {
+      for (let i = 0; i < lay.cols; i++) {
+        const x = d.x + i * lay.cellW, y = d.y + j * lay.cellH;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + lay.cellW, y + lay.cellH); c.stroke();
+        c.beginPath(); c.moveTo(x + lay.cellW, y); c.lineTo(x, y + lay.cellH); c.stroke();
+      }
+    }
+  }
+  if (grid.radial) {
+    const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    c.beginPath(); c.moveTo(d.x, cy); c.lineTo(d.x + d.w, cy); c.stroke();
+    c.beginPath(); c.moveTo(cx, d.y); c.lineTo(cx, d.y + d.h); c.stroke();
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(d.x, d.y); c.stroke();
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(d.x + d.w, d.y); c.stroke();
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(d.x, d.y + d.h); c.stroke();
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(d.x + d.w, d.y + d.h); c.stroke();
+  }
+  c.restore();
+
+  if (grid.labels && lay.labelBand > 0) {
+    const band = lay.labelBand;
+
+    // Translucent ruler strips over the photo and grid.
+    c.fillStyle = 'rgba(255,255,255,.72)';
+    c.fillRect(lay.page.x, lay.page.y, lay.page.w, band);
+    c.fillRect(lay.page.x, lay.page.y + band, band, lay.page.h - band);
+
+    if (lay.labelPx >= 4) {
+      const size = lay.labelPx;
+      c.font = '600 ' + size + 'px Roboto, system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = INK;
+
+      const colY = lay.page.y + band / 2;
+      for (let i = 0; i < lay.cols; i++) {
+        const x = lay.draw.x + (i + 0.5) * lay.cellW;
+        c.fillText(String(i + 1), x, colY);
+      }
+      const rowTop = lay.page.y + band;
+      const rowX = lay.page.x + band / 2;
+      for (let j = 0; j < lay.rows; j++) {
+        const y = lay.draw.y + (j + 0.5) * lay.cellH;
+        if (y < rowTop) continue;
+        c.fillText(String(j + 1), rowX, y);
+      }
+      c.textAlign = 'left';
+      c.textBaseline = 'alphabetic';
+    }
+  }
+}
+
+/* ---------- render ---------- */
+function render() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = view.width / dpr, H = view.height / dpr;
+  if (!W || !H) return;
+  vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  vctx.clearRect(0, 0, W, H);
+  if (!originalData) return;
+
+  const mm = paperMm();
+  const pad = 14;
+  const scale = Math.min((W - 2 * pad) / mm.w, (H - 2 * pad) / mm.h);
+  const pageW = mm.w * scale, pageH = mm.h * scale;
+  const px = (W - pageW) / 2, py = (H - pageH) / 2;
+
+  layout = makeLayout(px, py, pageW, pageH);
+
+  // Paper page with a soft edge.
+  vctx.fillStyle = '#FFFFFF';
+  vctx.fillRect(px, py, pageW, pageH);
+
+  const data = processedData();
+  if (data) {
+    wctx.putImageData(data, 0, 0);
+    drawPhotoRect(vctx, work, layout.draw, photoCrop);
+  }
+  paintGrid(vctx, layout, Math.max(1, grid.stroke));
+
+  vctx.strokeStyle = 'rgba(0,0,0,.18)';
+  vctx.lineWidth = 1;
+  vctx.strokeRect(px + .5, py + .5, pageW - 1, pageH - 1);
+}
+
+function resizeView() {
+  const rect = view.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  view.width = Math.round(rect.width * dpr);
+  view.height = Math.round(rect.height * dpr);
+  render();
+}
+
+new ResizeObserver(resizeView).observe($('canvasCard'));
+
+/* ---------- ui ---------- */
+const scrim = $('scrim');
+const menu = $('menu');
+let toastTimer = 0;
+let effectsBuilt = false;
+let paletteBuilt = false;
+let photosBuilt = false;
+
+const ABOUT = 'Grid Studio turns any photo into a drawing reference. Shape the grid, sample colours straight from the image, apply a look, then save or share the result.\n\nVersion 1.0.0\nDesigned and built by Satyam Mishra.\n\nNo ads. No accounts. No trackers. Your photos never leave the device.';
+const PRIVACY = 'Grid Studio runs entirely on your device.\n\n• Photos are opened only when you choose them, using the Android photo picker.\n• Nothing is uploaded. There is no analytics, advertising or crash-reporting SDK.\n• Saved images go to your own gallery under Pictures/Grid Studio.\n• Shared images are written to a temporary app folder and cleaned up by Android.\n• The only data stored is your theme and grid preferences, kept in private app storage.\n\nThat is the whole data story.';
+
+function toast(message) {
+  const t = $('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+function openSheet(id) {
+  closeSheets();
+  const sheet = $(id);
+  if (!sheet) return;
+  if (id === 'sheet-effects') buildEffects();
+  if (id === 'sheet-palette') buildPalette();
+  if (id === 'sheet-photo') buildPhotos();
+  if (id === 'sheet-recents') renderRecents();
+  sheet.classList.add('open');
+  scrim.classList.add('show');
+  menu.classList.remove('open');
+}
+
+function closeSheets() {
+  document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open'));
+  scrim.classList.remove('show');
+}
+
+function buildSwatches() {
+  const wrap = $('gSwatches');
+  wrap.innerHTML = '';
+  SWATCHES.forEach(hex => {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (hex.toUpperCase() === grid.color.toUpperCase() ? ' sel' : '');
+    b.style.background = hex;
+    b.title = hex;
+    b.addEventListener('click', () => {
+      grid.color = hex;
+      wrap.querySelectorAll('.swatch').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      render();
+    });
+    wrap.appendChild(b);
+  });
+}
+
+function buildEffects() {
+  if (effectsBuilt) return;
+  effectsBuilt = true;
+  const tw = 160, th = Math.round(tw * SRC_H / SRC_W);
+  const c = document.createElement('canvas'); c.width = tw; c.height = th;
+  const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, tw, th);
+  const base = cx.getImageData(0, 0, tw, th);
+  const list = $('effectList');
+  list.innerHTML = '';
+
+  EFFECT_NAMES.forEach((name, i) => {
+    const img = applyEffect(base, i);
+    const cc = document.createElement('canvas'); cc.width = tw; cc.height = th;
+    cc.getContext('2d').putImageData(img, 0, 0);
+    const card = document.createElement('div');
+    card.className = 'ecard' + (i === effectIndex ? ' sel' : '');
+    card.innerHTML = '<img alt="" src="' + cc.toDataURL() + '"><span>' + name + '</span>';
+    card.addEventListener('click', () => {
+      effectIndex = i;
+      list.querySelectorAll('.ecard').forEach(x => x.classList.remove('sel'));
+      card.classList.add('sel');
+      render();
+    });
+    list.appendChild(card);
+  });
+}
+
+function buildPalette() {
+  if (paletteBuilt) return;
+  paletteBuilt = true;
+  const list = $('paletteList');
+  list.innerHTML = '';
+  computePalette(6).forEach(swatch => {
+    const card = document.createElement('div');
+    card.className = 'pcard';
+    card.innerHTML =
+      '<div class="pdot" style="background:' + swatch.hex + '"></div>' +
+      '<div class="pmeta"><div class="phex">' + swatch.hex + '</div>' +
+      '<div class="ppct">' + swatch.pct + '%</div></div>';
+    card.addEventListener('click', () => {
+      grid.color = swatch.hex;
+      buildSwatches();
+      render();
+      closeSheets();
+      toast('Grid colour set to ' + swatch.hex);
+    });
+    list.appendChild(card);
+  });
+}
+
+function buildPhotos() {
+  if (photosBuilt) return;
+  photosBuilt = true;
+  const list = $('photoList');
+  list.innerHTML = '';
+  SCENES.forEach((fn, i) => {
+    const c = document.createElement('canvas'); c.width = 160; c.height = 120;
+    fn(c.getContext('2d'), 160, 120);
+    const b = document.createElement('button');
+    b.className = 'photoItem';
+    b.innerHTML = '<img alt="" src="' + c.toDataURL() + '"><span>Sample ' + (i + 1) + '</span>';
+    b.addEventListener('click', () => {
+      openCrop(i);
+    });
+    list.appendChild(b);
+  });
+}
+
+const recentFiles = SCENES.map((fn, i) => ({ id: 'recent-' + i, scene: i, removed: false }));
+let recentSelecting = false;
+const recentSelection = new Set();
+
+function renderRecents() {
+  const gridEl = $('recentGrid');
+  const items = recentFiles.filter(f => !f.removed);
+  if (!items.length && recentSelecting) {
+    recentSelecting = false;
+    recentSelection.clear();
+  }
+
+  $('recentEmpty').style.display = items.length ? 'none' : 'block';
+  $('recentSubtitle').textContent = recentSelecting
+    ? 'Tap photos to select them, then choose Delete. Long-press also starts selection.'
+    : 'Photos you used in Grid Studio, stored privately on this device.';
+  $('btnRecentSelect').textContent = recentSelecting ? 'Cancel' : 'Select';
+  $('btnRecentSelect').disabled = !items.length;
+
+  const deleteButton = $('btnDeleteSelected');
+  deleteButton.style.display = recentSelecting ? 'inline-block' : 'none';
+  deleteButton.textContent = 'Delete (' + recentSelection.size + ')';
+  deleteButton.disabled = recentSelection.size === 0;
+
+  $('btnClearRecents').disabled = !items.length;
+
+  gridEl.innerHTML = '';
+  items.forEach(f => {
+    const button = document.createElement('button');
+    button.className = 'recentitem' + (recentSelection.has(f.id) ? ' sel' : '');
+    const c = document.createElement('canvas');
+    c.width = 220; c.height = 220;
+    SCENES[f.scene](c.getContext('2d'), 220, 220);
+    button.innerHTML = '<img alt="" src="' + c.toDataURL() + '"><span class="tick">✓</span>';
+
+    let pressTimer = 0;
+    let longPressed = false;
+    button.addEventListener('pointerdown', () => {
+      longPressed = false;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        beginRecentSelection(f.id);
+      }, 450);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(name =>
+      button.addEventListener(name, () => clearTimeout(pressTimer)));
+    button.addEventListener('click', () => {
+      if (longPressed) {
+        longPressed = false;
+        return;
+      }
+      if (recentSelecting) {
+        toggleRecentSelection(f.id);
+      } else {
+        loadScene(f.scene);
+        closeSheets();
+        toast('Opened recent image');
+      }
+    });
+    gridEl.appendChild(button);
+  });
+}
+
+function beginRecentSelection(id) {
+  recentSelecting = true;
+  recentSelection.add(id);
+  renderRecents();
+}
+
+function toggleRecentSelection(id) {
+  if (!recentSelection.delete(id)) recentSelection.add(id);
+  renderRecents();
+}
+
+$('btnRecentSelect').addEventListener('click', () => {
+  recentSelecting = !recentSelecting;
+  if (!recentSelecting) recentSelection.clear();
+  renderRecents();
+});
+
+$('btnDeleteSelected').addEventListener('click', () => {
+  const count = recentSelection.size;
+  if (!count) return;
+  const message = 'Delete ' + count + ' selected image' + (count === 1 ? '' : 's') +
+    ' from Recents?\n\nA copy you saved to your gallery is not affected.';
+  if (!window.confirm(message)) return;
+
+  recentFiles.forEach(f => {
+    if (recentSelection.has(f.id)) f.removed = true;
+  });
+  recentSelection.clear();
+  recentSelecting = false;
+  renderRecents();
+  toast(count + ' recent image' + (count === 1 ? '' : 's') + ' deleted');
+});
+
+$('btnClearRecents').addEventListener('click', () => {
+  if (!recentFiles.some(f => !f.removed)) return;
+  const message = 'Clear all recent images?\n\nThis removes the private copies Grid Studio keeps for reopening your last photos. Photos you saved to your gallery are not affected.';
+  if (!window.confirm(message)) return;
+
+  recentFiles.forEach(f => { f.removed = true; });
+  recentSelection.clear();
+  recentSelecting = false;
+  renderRecents();
+  toast('Recent images cleared');
+});
+
+function showSample(hex) {
+  sampleColor = hex;
+  $('sampleSwatch').style.background = hex;
+  $('sampleHex').textContent = hex;
+  openSheet('sheet-sample');
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise((resolve) => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    resolve();
+  });
+}
+
+function exportCanvas(includeGrid) {
+  const data = processedData();
+  if (data) wctx.putImageData(data, 0, 0);
+
+  const mm = paperMm();
+  const area = mm.w * mm.h;
+  // 300 dpi for small sheets, capped near 16 MP for A0-sized ones.
+  let pxPerMm = Math.min(300 / 25.4, Math.sqrt(16000000 / area));
+  pxPerMm = Math.max(2, pxPerMm);
+  const outW = Math.max(1, Math.round(mm.w * pxPerMm));
+  const outH = Math.max(1, Math.round(mm.h * pxPerMm));
+
+  const out = document.createElement('canvas');
+  out.width = outW; out.height = outH;
+  const c = out.getContext('2d');
+  c.fillStyle = '#FFFFFF';
+  c.fillRect(0, 0, outW, outH);
+
+  // Without the grid there are no numbers, so the photo uses the whole sheet.
+  const lay = makeLayout(0, 0, outW, outH, includeGrid && grid.labels);
+  drawPhotoRect(c, work, lay.draw, photoCrop);
+  if (includeGrid) paintGrid(c, lay);
+  return out;
+}
+
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' +
+    p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+async function shareImage() {
+  const out = exportCanvas(true);
+  const blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
+  const name = 'GridStudio_' + stamp() + '.png';
+  const file = new File([blob], name, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Grid Studio reference' });
+      return;
+    } catch (ignored) { /* fall through to download */ }
+  }
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  toast('Image downloaded — attach it in any app');
+}
+
+function showInfo(title, body) {
+  $('infoTitle').textContent = title;
+  $('infoBody').textContent = body;
+  openSheet('sheet-info');
+}
+
+function isDark() {
+  return device.dataset.theme === 'dark';
+}
+
+function toggleTheme() {
+  device.dataset.theme = isDark() ? 'light' : 'dark';
+  menu.querySelector('[data-menu="theme"]').textContent =
+    isDark() ? 'Switch to light theme' : 'Switch to dark theme';
+  try { localStorage.setItem('gs-theme', device.dataset.theme); } catch (ignored) { }
+  toast(isDark() ? 'Dark theme' : 'Light theme');
+}
+
+/* paper controls */
+function syncPaperUI() {
+  const mm = paperMm();
+  const n = cellCounts();
+  $('pSize').value = String(grid.paper.index);
+  $('pCustom').style.display = grid.paper.index === 6 ? 'flex' : 'none';
+  $('pOrient').querySelectorAll('button').forEach(b => {
+    const on = (b.dataset.orient === 'l') === grid.paper.landscape;
+    b.classList.toggle('on', on);
+  });
+  $('gCellVal').textContent = grid.cellMm.toFixed(1) + ' mm';
+  $('gSummary').textContent = paperName() + ' ' +
+    (grid.paper.landscape ? 'landscape' : 'portrait') + ' · ' +
+    n.cols + ' × ' + n.rows + ' cells';
+  $('photoPaper').textContent = paperName() + ' · ' +
+    (grid.paper.landscape ? 'landscape' : 'portrait');
+  $('photoCells').textContent = n.cols + ' × ' + n.rows + ' cells · ' +
+    grid.cellMm.toFixed(1) + ' mm · ' + Math.round(mm.w) + ' × ' + Math.round(mm.h) + ' mm';
+  $('gLabels').checked = grid.labels;
+  if (document.activeElement !== $('pW')) $('pW').value = Math.round(grid.paper.w);
+  if (document.activeElement !== $('pH')) $('pH').value = Math.round(grid.paper.h);
+}
+
+$('gShow').addEventListener('change', e => { grid.show = e.target.checked; render(); });
+$('gCell').addEventListener('input', e => {
+  grid.cellMm = +e.target.value;
+  syncPaperUI();
+  render();
+});
+$('pSize').addEventListener('change', e => {
+  grid.paper.index = +e.target.value;
+  syncPaperUI();
+  render();
+});
+$('pOrient').querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    grid.paper.landscape = b.dataset.orient === 'l';
+    syncPaperUI();
+    render();
+  });
+});
+$('btnPhotoPaper').addEventListener('click', () => openSheet('sheet-grid'));
+
+/* portion picker */
+$('btnUseCrop').addEventListener('click', useCrop);
+$('cropStage').addEventListener('pointerdown', e => cropPointerDown(e));
+$('cropStage').addEventListener('pointermove', e => cropPointerMove(e));
+$('cropStage').addEventListener('pointerup', e => cropPointerUp(e));
+$('cropStage').addEventListener('pointercancel', e => cropPointerUp(e));
+window.addEventListener('resize', () => {
+  if ($('sheet-crop').classList.contains('open')) resizeCropStage();
+});
+
+['pW', 'pH'].forEach(id => {
+  $(id).addEventListener('input', e => {
+    const value = clamp(parseFloat(e.target.value) || 50, 50, 1000);
+    if (id === 'pW') grid.paper.w = value; else grid.paper.h = value;
+    syncPaperUI();
+    render();
+  });
+});
+$('gWeight').addEventListener('input', e => {
+  grid.stroke = +e.target.value;
+  $('gWeightVal').textContent = grid.stroke.toFixed(1) + ' pt';
+  render();
+});
+$('gLabels').addEventListener('change', e => { grid.labels = e.target.checked; render(); });
+$('gDiagonal').addEventListener('change', e => { grid.diagonal = e.target.checked; render(); });
+$('gRadial').addEventListener('change', e => { grid.radial = e.target.checked; render(); });
+
+/* effects strength */
+$('eStrength').addEventListener('input', e => {
+  strength = +e.target.value;
+  $('eStrengthVal').textContent = strength + '%';
+  render();
+});
+
+/* sheets, scrim, close buttons */
+document.querySelectorAll('[data-sheet]').forEach(b => {
+  b.addEventListener('click', () => openSheet('sheet-' + b.dataset.sheet));
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+scrim.addEventListener('click', closeSheets);
+
+/* dropper */
+$('btnDropper').addEventListener('click', () => {
+  pickMode = !pickMode;
+  $('btnDropper').classList.toggle('active', pickMode);
+  view.classList.toggle('picking', pickMode);
+  toast(pickMode ? 'Tap the photo to sample a colour' : 'Sampling off');
+});
+
+view.addEventListener('click', e => {
+  if (!pickMode || !originalData) return;
+  if (!layout) render();
+  if (!layout) return;
+  const r = view.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const d = layout.draw;
+  if (px < d.x || py < d.y || px > d.x + d.w || py > d.y + d.h) return;
+
+  // Map the tap through the centre-crop back into the source bitmap.
+  const scale = Math.max(d.w / SRC_W, d.h / SRC_H);
+  const ox = d.x + (d.w - SRC_W * scale) / 2;
+  const oy = d.y + (d.h - SRC_H * scale) / 2;
+  const ix = Math.max(0, Math.min(SRC_W - 1, Math.floor((px - ox) / scale)));
+  const iy = Math.max(0, Math.min(SRC_H - 1, Math.floor((py - oy) / scale)));
+  const o = (iy * SRC_W + ix) * 4, d2 = originalData.data;
+  const hex = '#' + [d2[o], d2[o + 1], d2[o + 2]]
+    .map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  pickMode = false;
+  $('btnDropper').classList.remove('active');
+  view.classList.remove('picking');
+  showSample(hex);
+});
+
+/* sample sheet */
+$('btnUseSample').addEventListener('click', () => {
+  grid.color = sampleColor;
+  buildSwatches();
+  render();
+  closeSheets();
+  toast('Grid colour set to ' + sampleColor);
+});
+$('btnCopySample').addEventListener('click', () => {
+  copyText(sampleColor).then(() => toast('Copied ' + sampleColor));
+});
+
+/* save */
+$('btnSaveNow').addEventListener('click', () => {
+  const name = 'GridStudio_' + stamp() + '.png';
+  const out = exportCanvas($('sInclude').checked);
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = out.toDataURL('image/png');
+  a.click();
+  closeSheets();
+  toast('Saved ' + name);
+});
+
+/* share */
+document.querySelector('[data-action="share"]').addEventListener('click', shareImage);
+
+/* overflow menu */
+$('btnMore').addEventListener('click', e => {
+  e.stopPropagation();
+  menu.classList.toggle('open');
+});
+document.addEventListener('click', e => {
+  if (!menu.contains(e.target) && e.target !== $('btnMore')) menu.classList.remove('open');
+});
+menu.querySelectorAll('[data-menu]').forEach(b => {
+  b.addEventListener('click', () => {
+    const action = b.dataset.menu;
+    menu.classList.remove('open');
+    if (action === 'photo') openSheet('sheet-photo');
+    else if (action === 'recents') openSheet('sheet-recents');
+    else if (action === 'reset') toast('View reset');
+    else if (action === 'theme') toggleTheme();
+    else if (action === 'about') showInfo('About Grid Studio', ABOUT);
+    else if (action === 'privacy') showInfo('Privacy', PRIVACY);
+    else if (action === 'feedback') {
+      const subject = encodeURIComponent('Grid Studio suggestion or feedback');
+      const body = encodeURIComponent('Hi Satyam,\n\nI have a suggestion or feedback for Grid Studio:\n\n');
+      window.location.href = 'mailto:gridstudio.feedback@gmail.com?subject=' + subject + '&body=' + body;
+    }
+  });
+});
+
+/* init */
+buildSwatches();
+syncPaperUI();
+try {
+  if (localStorage.getItem('gs-theme') === 'dark') {
+    device.dataset.theme = 'dark';
+    menu.querySelector('[data-menu="theme"]').textContent = 'Switch to light theme';
+  }
+} catch (ignored) { }
+loadScene(0);
+requestAnimationFrame(resizeView);
+</script>
+</body>
+</html>

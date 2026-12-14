@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light theme colour roles -->
+    <color name="md_primary">#0F766E</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#CCFBF1</color>
+    <color name="md_on_primary_container">#042F2E</color>
+
+    <color name="md_secondary">#B45309</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#FEF3C7</color>
+    <color name="md_on_secondary_container">#451A03</color>
+
+    <color name="md_tertiary">#0E7490</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+
+    <color name="md_background">#F5F9F8</color>
+    <color name="md_on_background">#101828</color>
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_on_surface">#101828</color>
+    <color name="md_surface_variant">#E6EFEC</color>
+    <color name="md_on_surface_variant">#46524F</color>
+    <color name="md_surface_container">#FFFFFF</color>
+    <color name="md_surface_container_high">#F0F5F3</color>
+
+    <color name="md_outline">#7A8A86</color>
+    <color name="md_outline_variant">#C9D6D3</color>
+
+    <color name="md_error">#B3261E</color>
+    <color name="md_on_error">#FFFFFF</color>
+
+    <color name="canvas_backdrop">#E9F0EE</color>
+    <color name="scrim">#66000000</color>
+
+    <!-- Fixed brand colour for launcher/splash so it never flips with night mode -->
+    <color name="launcher_bg">#0F766E</color>
+
+    <!-- Grid line presets -->
+    <color name="grid_white">#FFFFFFFF</color>
+    <color name="grid_black">#FF101010</color>
+    <color name="grid_red">#FFEF4444</color>
+    <color name="grid_amber">#FFF59E0B</color>
+    <color name="grid_green">#FF22C55E</color>
+    <color name="grid_cyan">#FF06B6D4</color>
+    <color name="grid_blue">#FF3B82F6</color>
+    <color name="grid_violet">#FFA855F7</color>
+    <color name="grid_pink">#FFEC4899</color>
+    <color name="grid_grey">#FF94A3B8</color>
+</resources>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_sample"
+        android:icon="@drawable/ic_dropper"
+        android:title="@string/menu_sample"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_recents"
+        android:title="@string/menu_recents"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_open"
+        android:title="@string/menu_open"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_camera"
+        android:title="@string/menu_camera"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_reset"
+        android:title="@string/menu_reset_view"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_theme"
+        android:title="@string/menu_theme_dark"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_about"
+        android:title="@string/menu_about"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_privacy"
+        android:title="@string/menu_privacy"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_feedback"
+        android:title="@string/menu_feedback"
+        app:showAsAction="never" />
+
+</menu>

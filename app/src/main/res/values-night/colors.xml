@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme colour roles -->
+    <color name="md_primary">#5EEAD4</color>
+    <color name="md_on_primary">#003731</color>
+    <color name="md_primary_container">#115E59</color>
+    <color name="md_on_primary_container">#CCFBF1</color>
+
+    <color name="md_secondary">#FCD34D</color>
+    <color name="md_on_secondary">#422006</color>
+    <color name="md_secondary_container">#78350F</color>
+    <color name="md_on_secondary_container">#FEF3C7</color>
+
+    <color name="md_tertiary">#67E8F9</color>
+    <color name="md_on_tertiary">#00363F</color>
+
+    <color name="md_background">#081110</color>
+    <color name="md_on_background">#E3ECE9</color>
+    <color name="md_surface">#101A18</color>
+    <color name="md_on_surface">#E3ECE9</color>
+    <color name="md_surface_variant">#1D2B28</color>
+    <color name="md_on_surface_variant">#B6C7C3</color>
+    <color name="md_surface_container">#101A18</color>
+    <color name="md_surface_container_high">#17231F</color>
+
+    <color name="md_outline">#859792</color>
+    <color name="md_outline_variant">#2C3D39</color>
+
+    <color name="md_error">#F2B8B5</color>
+    <color name="md_on_error">#601410</color>
+
+    <color name="canvas_backdrop">#0C1614</color>
+    <color name="scrim">#99000000</color>
+</resources>

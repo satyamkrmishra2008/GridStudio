@@ -7,6 +7,17 @@ image, apply a look, then save or share the result.
 Built as a native Android app in Java with Material 3. No ads, no analytics, no
 trackers and no sign-in. Photos never leave the device.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/editor.png" alt="Grid Studio editor with a translucent numbered ruler and fixed-width grid over a photo" width="24%" />
+  <img src="docs/screenshots/grid.png" alt="Grid controls for paper size, cell size, line weight and colours" width="24%" />
+  <img src="docs/screenshots/recents.png" alt="Recent images sheet with thumbnails, Select, Clear all and Close" width="24%" />
+  <img src="docs/screenshots/menu.png" alt="Overflow menu showing Recent images and Suggestion and feedback" width="24%" />
+</p>
+
+<p align="center"><sub>Browser preview of the interface; screenshots are illustrative.</sub></p>
+
 ## Features
 
 - **Photo input** — Android photo picker (no storage permission on Android 13+)
@@ -163,5 +174,10 @@ app/src/main/java/com/satyammishra/gridstudio/
 
 ## Licence
 
-Source code and assets in this repository are original work by Satyam Mishra.
-All rights reserved unless a separate licence is added.
+Copyright © 2026 Satyam Mishra. All rights reserved.
+
+This repository is made publicly viewable for portfolio and evaluation purposes
+only. No permission is granted to copy, reproduce, modify, distribute, publish,
+sublicense, sell, or create derivative works from any part of this project
+without the author's prior written permission. See [LICENSE](LICENSE) for the
+full terms.

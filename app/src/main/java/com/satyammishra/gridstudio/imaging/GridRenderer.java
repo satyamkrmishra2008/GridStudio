@@ -73,7 +73,7 @@ public final class GridRenderer {
             line.setStrokeWidth(fixedStrokePx);
         } else {
             // Export stroke widths are physical: 1 pt = 0.3528 mm.
-            line.setStrokeWidth(Math.max(1f, s.strokeDp * 0.3528f * layout.pxPerMm));
+            line.setStrokeWidth(Math.max(1f, s.strokeDp * (25.4f / 72f) * layout.pxPerMm));
         }
 
         int save = canvas.save();
@@ -145,6 +145,7 @@ public final class GridRenderer {
 
         float band = Math.min(VIEWPORT_BAND_DP * density,
                 Math.min(viewWidth, viewHeight) * 0.24f);
+        band = Math.min(band, 0.42f * Math.min(layout.cellWidth, layout.cellHeight));
         if (band < 2f) return;
 
         float left = Math.max(0f, layout.page.left);
@@ -162,7 +163,7 @@ public final class GridRenderer {
         canvas.drawRect(left, top + topBand, left + leftBand, bottom, bandPaint);
 
         float text = Math.min(VIEWPORT_TEXT_DP * density, topBand * 0.62f);
-        text = Math.min(text, leftBand * 0.62f);
+        text = Math.min(text, leftBand * 0.50f);
         if (text < 3f) return;
 
         Paint ink = labelPaint(text);

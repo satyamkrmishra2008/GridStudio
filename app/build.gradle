@@ -10,7 +10,8 @@ if (externalBuildDir != null && !externalBuildDir.trim().isEmpty()) {
     layout.buildDirectory = file(externalBuildDir)
 }
 
-def keystorePropsFile = rootProject.file("keystore.properties")
+def signingRoot = rootProject.file(findProperty('signingRoot') ?: '.')
+def keystorePropsFile = new File(signingRoot, "keystore.properties")
 def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) {
     keystoreProps.load(new FileInputStream(keystorePropsFile))
@@ -18,14 +19,14 @@ if (keystorePropsFile.exists()) {
 
 android {
     namespace 'com.satyammishra.gridstudio'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.satyammishra.gridstudio"
         minSdk 24
-        targetSdk 35
-        versionCode 1
-        versionName "1.0.0"
+        targetSdk 36
+        versionCode 3
+        versionName "1.0.2"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += ["en"]
     }
@@ -33,7 +34,7 @@ android {
     signingConfigs {
         release {
             if (keystorePropsFile.exists()) {
-                storeFile rootProject.file(keystoreProps['storeFile'])
+                storeFile new File(signingRoot, keystoreProps['storeFile'])
                 storePassword keystoreProps['storePassword']
                 keyAlias keystoreProps['keyAlias']
                 keyPassword keystoreProps['keyPassword']
@@ -76,8 +77,8 @@ android {
     }
 
     lint {
-        abortOnError false
-        checkReleaseBuilds false
+        abortOnError true
+        checkReleaseBuilds true
     }
 }
 

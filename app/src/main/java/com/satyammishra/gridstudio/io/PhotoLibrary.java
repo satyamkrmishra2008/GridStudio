@@ -30,7 +30,7 @@ public final class PhotoLibrary {
 
     private static final String FOLDER = "recents";
     private static final String PREFIX = "photo_";
-    private static final String SUFFIX = ".jpg";
+    private static final String SUFFIX = ".png";
 
     private PhotoLibrary() {
     }
@@ -46,7 +46,7 @@ public final class PhotoLibrary {
 
     /**
      * Writes a compressed copy of {@code bitmap} and returns the new file.
-     * Call from a background thread: it does disk I/O and JPEG encoding.
+     * Call from a background thread: it does disk I/O and PNG encoding.
      */
     public static File remember(Context context, Bitmap bitmap) throws IOException {
         if (bitmap == null) throw new IOException("No bitmap to remember");
@@ -62,11 +62,11 @@ public final class PhotoLibrary {
 
         boolean written = false;
         try (FileOutputStream out = new FileOutputStream(file)) {
-            written = bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out);
+            written = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
         } finally {
             if (!written) file.delete();
         }
-        if (!written) throw new IOException("JPEG encoding failed");
+        if (!written) throw new IOException("PNG encoding failed");
 
         prune(context);
         return file;
@@ -75,7 +75,7 @@ public final class PhotoLibrary {
     /** Newest first. */
     public static List<File> list(Context context) {
         File[] files = dir(context).listFiles(
-                (folder, name) -> name.startsWith(PREFIX) && name.endsWith(SUFFIX));
+                (folder, name) -> name.startsWith(PREFIX) && (name.endsWith(SUFFIX) || name.endsWith(".jpg")));
         List<File> result = new ArrayList<>();
         if (files != null) {
             Collections.addAll(result, files);

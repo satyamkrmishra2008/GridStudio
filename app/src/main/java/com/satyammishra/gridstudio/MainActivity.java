@@ -70,7 +70,10 @@ public class MainActivity extends AppCompatActivity
 
     private final ActivityResultLauncher<Uri> takePhoto =
             registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
-                if (!Boolean.TRUE.equals(success) || captureFile == null) return;
+                if (!Boolean.TRUE.equals(success) || captureFile == null) {
+                    clearCapture();
+                    return;
+                }
                 sourceUri = ImageStore.uriForCapture(this, captureFile);
                 startCrop(sourceUri);
             });
@@ -78,6 +81,7 @@ public class MainActivity extends AppCompatActivity
     private final ActivityResultLauncher<Intent> cropPhoto =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     result -> {
+                        clearCapture();
                         if (result.getResultCode() != Activity.RESULT_OK
                                 || result.getData() == null) {
                             return;
@@ -99,9 +103,21 @@ public class MainActivity extends AppCompatActivity
             });
 
     @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (captureFile != null) out.putString("shot", captureFile.getName());
+        out.putBoolean("includeGrid", pendingIncludeGrid);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            String shot = savedInstanceState.getString("shot");
+            if (shot != null) captureFile = new File(new File(getCacheDir(), "capture"), shot);
+            pendingIncludeGrid = savedInstanceState.getBoolean("includeGrid", true);
+        }
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -231,8 +247,7 @@ public class MainActivity extends AppCompatActivity
             updateEmptyState(bitmap != null);
         });
 
-        viewModel.busy().observe(this, busy ->
-                binding.busy.setVisibility(Boolean.TRUE.equals(busy) ? View.VISIBLE : View.GONE));
+        viewModel.busy().observe(this, busy -> updateBusyState());
 
         viewModel.error().observe(this, error -> {
             if (error == null) return;
@@ -279,6 +294,15 @@ public class MainActivity extends AppCompatActivity
         binding.emptyState.setVisibility(hasImage ? View.GONE : View.VISIBLE);
     }
 
+    private void updateBusyState() {
+        boolean busy = saving || Boolean.TRUE.equals(viewModel.busy().getValue());
+        binding.busy.setVisibility(busy ? View.VISIBLE : View.GONE);
+        binding.btnEffect.setEnabled(!busy);
+        binding.btnPalette.setEnabled(!busy);
+        binding.btnSave.setEnabled(!busy);
+        binding.btnShare.setEnabled(!busy);
+    }
+
     private boolean requireImage() {
         if (viewModel.hasImage()) return true;
         snack(getString(R.string.choose_first));
@@ -309,11 +333,19 @@ public class MainActivity extends AppCompatActivity
         }
     }
 
+    private void clearCapture() {
+        if (captureFile != null) {
+            captureFile.delete();
+            captureFile = null;
+        }
+    }
+
     private void takePhoto() {
         try {
             captureFile = ImageStore.newCaptureFile(this);
             takePhoto.launch(ImageStore.uriForCapture(this, captureFile));
-        } catch (IOException | ActivityNotFoundException error) {
+        } catch (IOException | ActivityNotFoundException | SecurityException error) {
+            clearCapture();
             snack(getString(R.string.camera_missing));
         }
     }
@@ -333,6 +365,7 @@ public class MainActivity extends AppCompatActivity
         try {
             cropPhoto.launch(intent);
         } catch (ActivityNotFoundException error) {
+            clearCapture();
             snack(getString(R.string.open_failed));
         }
     }
@@ -382,9 +415,9 @@ public class MainActivity extends AppCompatActivity
 
     private void performSave(final boolean includeGrid) {
         final Bitmap base = viewModel.preview();
-        if (base == null || saving) return;
+        if (base == null || saving || Boolean.TRUE.equals(viewModel.busy().getValue())) return;
         saving = true;
-        binding.busy.setVisibility(View.VISIBLE);
+        updateBusyState();
 
         final GridSettings snapshot = viewModel.grid.copy();
         final String name = ImageStore.newFileName();
@@ -394,7 +427,7 @@ public class MainActivity extends AppCompatActivity
             Bitmap rendered = null;
             try {
                 rendered = ImageStore.render(base, snapshot, includeGrid);
-                ImageStore.saveToGallery(MainActivity.this, rendered, name);
+                ImageStore.saveToGallery(MainActivity.this, rendered, name, snapshot);
                 ok = true;
             } catch (Exception | OutOfMemoryError failure) {
                 ok = false;
@@ -404,7 +437,8 @@ public class MainActivity extends AppCompatActivity
             final boolean success = ok;
             runOnUiThread(() -> {
                 saving = false;
-                binding.busy.setVisibility(View.GONE);
+                if (isFinishing() || isDestroyed()) return;
+                updateBusyState();
                 snack(getString(success ? R.string.save_done : R.string.save_failed));
             });
         }, "gridstudio-save").start();
@@ -412,9 +446,9 @@ public class MainActivity extends AppCompatActivity
 
     private void shareImage() {
         final Bitmap base = viewModel.preview();
-        if (base == null) return;
-
-        binding.busy.setVisibility(View.VISIBLE);
+        if (base == null || saving || Boolean.TRUE.equals(viewModel.busy().getValue())) return;
+        saving = true;
+        updateBusyState();
         final GridSettings snapshot = viewModel.grid.copy();
         final String name = ImageStore.newFileName();
 
@@ -423,7 +457,7 @@ public class MainActivity extends AppCompatActivity
             Bitmap rendered = null;
             try {
                 rendered = ImageStore.render(base, snapshot, true);
-                uri = ImageStore.shareToCache(MainActivity.this, rendered, name);
+                uri = ImageStore.shareToCache(MainActivity.this, rendered, name, snapshot);
             } catch (Exception | OutOfMemoryError ignored) {
                 uri = null;
             } finally {
@@ -432,7 +466,9 @@ public class MainActivity extends AppCompatActivity
 
             final Uri shareUri = uri;
             runOnUiThread(() -> {
-                binding.busy.setVisibility(View.GONE);
+                saving = false;
+                if (isFinishing() || isDestroyed()) return;
+                updateBusyState();
                 if (shareUri == null) {
                     snack(getString(R.string.share_failed));
                     return;

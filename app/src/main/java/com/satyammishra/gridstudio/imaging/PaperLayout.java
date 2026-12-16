@@ -57,11 +57,12 @@ public final class PaperLayout {
         if (s.labels) {
             bandMm = clamp(7f, 16f, s.cellWidthMm() * 0.34f + 4f);
         }
-        layout.labelBand = bandMm * layout.pxPerMm;
+        layout.labelBand = Math.min(bandMm * layout.pxPerMm,
+                0.42f * Math.min(layout.cellWidth, layout.cellHeight));
 
         float cell = Math.min(layout.cellWidth, layout.cellHeight);
         layout.labelPx = Math.max(0f,
-                Math.min(cell * 0.34f, layout.labelBand * 0.58f));
+                Math.min(cell * 0.34f, layout.labelBand * 0.50f));
         return layout;
     }
 
@@ -87,9 +88,8 @@ public final class PaperLayout {
 
         int save = canvas.save();
         canvas.clipRect(draw);
-        canvas.translate(dx, dy);
-        canvas.scale(scale, scale);
-        canvas.drawBitmap(bitmap, 0f, 0f, paint);
+        canvas.drawBitmap(bitmap, null, new RectF(dx, dy, dx + bitmap.getWidth() * scale,
+                dy + bitmap.getHeight() * scale), paint);
         canvas.restoreToCount(save);
     }
 

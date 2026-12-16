@@ -207,14 +207,10 @@ public class CropView extends View {
             minScale = 1f;
         }
 
-        // Start with the photo filling the whole stage, not just the frame.
-        // That leaves spare image on both axes, so the fixed frame can be
-        // dragged horizontally and vertically from the first touch.
-        float coverView = Math.max(getWidth() / bitmapW, getHeight() / bitmapH);
-        float homeScale = Math.max(minScale, coverView);
-        maxScale = homeScale * MAX_ZOOM_FACTOR;
-
-        scale = homeScale;
+        // Keep the largest possible portion of the photo for the chosen paper.
+        // In particular, matching aspect ratios should start at 100%.
+        maxScale = minScale * MAX_ZOOM_FACTOR;
+        scale = minScale;
         offsetX = frame.centerX() - bitmapW * scale / 2f;
         offsetY = frame.centerY() - bitmapH * scale / 2f;
         clampImage();

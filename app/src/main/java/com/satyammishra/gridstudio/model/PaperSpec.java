@@ -63,7 +63,7 @@ public final class PaperSpec {
 
     /** "A4 · 210 × 297 mm" for summaries. */
     public String dimensionLabel() {
-        return String.format(Locale.US, "%s · %.0f × %.0f mm",
+        return String.format(Locale.US, "%s · %.2f × %.2f mm",
                 sizeName(), widthMm(), heightMm());
     }
 

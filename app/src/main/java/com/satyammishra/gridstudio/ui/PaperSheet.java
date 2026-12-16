@@ -64,14 +64,19 @@ public class PaperSheet extends BottomSheetDialogFragment {
                 () -> viewModel.persistGrid(requireContext()));
 
         binding.btnChoosePhoto.setOnClickListener(v -> {
+            binding.paper.getRoot().clearFocus();
             dismiss();
             if (host != null) host.onChoosePhoto();
         });
         binding.btnUseCamera.setOnClickListener(v -> {
+            binding.paper.getRoot().clearFocus();
             dismiss();
             if (host != null) host.onTakePhoto();
         });
-        binding.btnPaperDone.setOnClickListener(v -> dismiss());
+        binding.btnPaperDone.setOnClickListener(v -> {
+            binding.paper.getRoot().clearFocus();
+            dismiss();
+        });
     }
 
     @Override

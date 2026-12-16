@@ -119,12 +119,15 @@ public class GridSheet extends BottomSheetDialogFragment {
             }
         });
 
-        binding.btnGridDone.setOnClickListener(v -> dismiss());
+        binding.btnGridDone.setOnClickListener(v -> {
+            binding.paper.getRoot().clearFocus();
+            dismiss();
+        });
     }
 
     private void updateWeightLabel() {
         binding.labelWeight.setText(getString(R.string.grid_weight) + "  ·  "
-                + String.format(Locale.US, "%.1f pt", viewModel.grid.strokeDp));
+                + String.format(Locale.US, "%.2f pt", viewModel.grid.strokeDp));
     }
 
     private void live() {

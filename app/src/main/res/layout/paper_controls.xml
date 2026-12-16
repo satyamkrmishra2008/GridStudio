@@ -76,7 +76,7 @@
                 android:layout_height="wrap_content"
                 android:imeOptions="actionDone"
                 android:inputType="numberDecimal"
-                android:maxLength="4" />
+                android:maxLength="7" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -94,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:imeOptions="actionDone"
                 android:inputType="numberDecimal"
-                android:maxLength="4" />
+                android:maxLength="7" />
 
         </com.google.android.material.textfield.TextInputLayout>
 

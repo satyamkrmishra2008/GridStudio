@@ -6,13 +6,13 @@ in the project.
 ## Build and signing
 
 - [x] `applicationId` is `com.satyammishra.gridstudio`
-- [x] `versionCode 1`, `versionName "1.0.0"`
-- [x] `minSdk 24`, `targetSdk 35`, `compileSdk 35`
+- [x] `versionCode 3`, `versionName "1.0.2"`
+- [x] `minSdk 24`, `targetSdk 36`, `compileSdk 36`
 - [x] Release build is minified (R8) and resource-shrunk
 - [x] Signed with a dedicated 4096-bit RSA key (V2 + V3 signatures)
 - [ ] Back up `keystore/gridstudio-release.jks` and `keystore.properties`
       somewhere safe and offline. Losing them means you cannot update the app.
-- [ ] Build an Android App Bundle for Play: `./gradlew :app:bundleRelease`
+- [x] Build an Android App Bundle for Play: `./gradlew :app:bundleRelease`
       (Play requires AAB, not APK)
 
 ## Store listing
@@ -20,9 +20,9 @@ in the project.
 - [ ] App name: **Grid Studio**
 - [ ] Short description (80 characters max)
 - [ ] Full description (4000 characters max)
-- [ ] At least 2 phone screenshots (16:9 or 9:16, min 320 px)
+- [x] Four phone screenshots in `docs/screenshots`
 - [ ] Feature graphic 1024 × 500
-- [ ] App icon 512 × 512 (export from `mipmap-xxxhdpi/ic_launcher.png`)
+- [ ] App icon 512 × 512
 - [ ] Category: Art & Design (or Photography)
 - [ ] Contact email address
 - [ ] Privacy policy URL — host `PRIVACY.md` as a public web page
@@ -61,8 +61,8 @@ in the project.
 
 ## Technical checks
 
-- [ ] Install the signed APK on a physical Android 14/15 device
-- [ ] Verify `apksigner verify --print-certs` shows the expected certificate
+- [ ] Install the signed APK on a physical Android 16 device
+- [x] Verify `apksigner verify --print-certs` shows the expected certificate
 - [ ] Test: pick photo, choose paper size and cell size, rotate device, change
       grid, apply effect, sample colour, save, share, toggle theme
 - [ ] Test: after picking or capturing a photo, the portion picker appears; drag
@@ -71,7 +71,7 @@ in the project.
       frame must keep the paper's shape while the photo zooms, not resize.
 - [ ] Test: the chosen portion, not the full photo, is what appears in Recents
       and what reopens after a cold start
-- [ ] Test: open a photo, force-stop the app, relaunch — the photo reopens
+- [x] Test: open a photo, force-stop the app, relaunch — the photo reopens
 - [ ] Test: three-dot → Recent images opens the sheet; Select toggles multi-select,
       tap and long-press select photos, Delete (n) and Clear all both show a
       confirmation dialog before removing anything
@@ -82,7 +82,7 @@ in the project.
 - [ ] Test: three-dot → Suggestion & feedback opens the email app addressed to
       gridstudio.feedback@gmail.com with a subject and body; cancel returns
 - [ ] Verify no Account or Sign in entry appears anywhere in the app
-- [ ] Verify A4 + 15 mm shows 14 × 20 cells with one number per row and column
+- [x] Verify A4 + 15 mm shows 14 × 20 cells with one number per row and column
 - [ ] Verify Diagonal shows an X in every cell and Radial shows the centre cross
       plus corner rays, in both the preview and the exported PNG
 - [ ] Verify numbers sit on translucent top/left ruler strips over the photo, stay

@@ -1,41 +1,35 @@
 # Grid Studio
 
-Grid Studio turns any photo into a drawing reference. Load a picture, shape the
-grid until the proportions are easy to read, sample colours straight from the
-image, apply a look, then save or share the result.
+Turn a photo into a drawing reference sized for your paper. Grid Studio runs offline on Android 7.0 and later. It has no ads, analytics or account requirement.
 
-Built as a native Android app in Java with Material 3. No ads, no analytics, no
-trackers and no sign-in. Photos never leave the device.
+**[Download Grid Studio 1.0.2 for Android](https://github.com/satyamkrmishra2008/GridStudio/releases/download/v1.0.2/GridStudio-1.0.2.apk)** · [Release notes](https://github.com/satyamkrmishra2008/GridStudio/releases/tag/v1.0.2) · [Privacy policy](PRIVACY.md)
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/editor.png" alt="Grid Studio editor with a translucent numbered ruler and fixed-width grid over a photo" width="24%" />
-  <img src="docs/screenshots/grid.png" alt="Grid controls for paper size, cell size, line weight and colours" width="24%" />
-  <img src="docs/screenshots/recents.png" alt="Recent images sheet with thumbnails, Select, Clear all and Close" width="24%" />
-  <img src="docs/screenshots/menu.png" alt="Overflow menu showing Recent images and Suggestion and feedback" width="24%" />
+  <img src="docs/screenshots/editor.png" alt="A numbered drawing grid over a mountain landscape" width="24%" />
+  <img src="docs/screenshots/crop.png" alt="The A4 crop retains the entire matching image" width="24%" />
+  <img src="docs/screenshots/effects.png" alt="Effect thumbnails and strength control" width="24%" />
+  <img src="docs/screenshots/palette.png" alt="Photo colours with hex codes and percentages" width="24%" />
 </p>
 
-<p align="center"><sub>Browser preview of the interface; screenshots are illustrative.</sub></p>
+## Grid measurements
+
+Choose a target cell size in millimetres. Grid Studio fits whole rows and columns to the sheet and shows the resulting cell width and height. For example, A4 at a 15 mm target gives 14 columns and 20 rows. Each cell measures 15.00 × 14.85 mm.
+
+Exported PNG files include physical dimensions. For accurate print sizing, use a viewer that respects PNG density, select the matching paper and print at 100% without scaling. Check a test print with a ruler.
 
 ## Features
 
 - **Photo input** — Android photo picker (no storage permission on Android 13+)
   and the system camera through `FileProvider`.
-- **Portion picker** — after picking or capturing a photo, a fixed crop frame
-  shaped like the sheet's drawing area lets you choose exactly how much of the
-  picture goes into the grid. Drag the frame to move it, or pinch to zoom and
-  pan the photo underneath; the frame itself never changes size or shape. The
-  chosen portion becomes the photo saved to Recents.
-- **Paper and cells** — pick A5, A4, A3, A2, A1, A0 or a custom sheet in
-  portrait or landscape, then choose a cell size in millimetres (10–50 mm).
-  The cell count is derived from the real sheet, so A4 with 15 mm cells is
-  always 14 × 20 — the same reference you can measure with a ruler.
+- **Crop** — start with the largest area that fits the paper. Pinch to zoom and drag to adjust the crop.
+- **Paper and cells** — choose A5 through A0 or custom dimensions, switch orientation and adjust target spacing from 10 to 50 mm.
 - **Grid controls** — show/hide the grid, adjustable line weight, 10 colour
   presets, cell numbers on translucent ruler strips over the top and left
   edges, both diagonals in every cell, and radial guides (centre cross plus
   rays to the corners).
-- **Effects** — 12 deterministic pixel effects (mono, sepia, invert, warm, cool,
+- **Effects** — Original plus 11 effects (mono, sepia, invert, warm, cool,
   vintage, punch, fade, posterize, sketch, vignette) with a strength blend.
 - **Palette extraction** — deterministic k-means over a downscaled copy of the
   photo; tap a swatch to use it as the grid colour.
@@ -58,68 +52,39 @@ trackers and no sign-in. Photos never leave the device.
   so users can send ideas or report a problem without leaving the app flow.
 - **About and privacy** — plain-language in-app sheets.
 
-## Requirements
-
-- Android Studio Ladybug or newer (AGP 8.7.3)
-- JDK 17
-- Android SDK Platform 35 and Build-Tools 35.0.0
-- minSdk 24, targetSdk 35
-
 ## Build
 
-```bash
-# Debug
+Use JDK 17 and Android SDK Platform 36. The included Gradle 8.11.1 wrapper runs Android Gradle plugin 8.10.1. Set `ANDROID_HOME` or configure `sdk.dir` in a local `local.properties` file.
+
+```sh
 ./gradlew :app:assembleDebug
-
-# Release (signed)
-./gradlew :app:assembleRelease
+./gradlew :app:lintRelease :app:assembleRelease :app:bundleRelease
 ```
 
-`local.properties` must point at your SDK:
+On Windows, run `.\gradlew.bat` in place of `./gradlew`. Release builds are unsigned unless a private `keystore.properties` supplies `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Use the project root or pass `-PsigningRoot=/path/to/signing-folder`. Keep the properties and signing key out of Git.
 
-```properties
-sdk.dir=C:/path/to/Android/sdk
+## Verification
+
+The 1.0.2 release was tested on a physical Android 11 phone. The editor restored the selected photo after a cold start. In the A4 test, all 32 interior grid lines were within 0.36 pixels of the calculated positions along the measured scan lines.
+
+Run the standalone geometry and PNG checks with JDK 17 from the repository root.
+
+```sh
+src=app/src/main/java/com/satyammishra/gridstudio
+javac -encoding UTF-8 -d build "$src/model/PaperSpec.java" "$src/model/GridSettings.java" "$src/io/PrintPng.java" tools/ReleaseChecks.java
+java -Djava.awt.headless=true -cp build com.satyammishra.gridstudio.io.ReleaseChecks
 ```
 
-Release signing is read from `keystore.properties` at the repository root:
+## Browser preview
 
-```properties
-storeFile=keystore/gridstudio-release.jks
-storePassword=…
-keyAlias=gridstudio
-keyPassword=…
-```
-
-If the file is missing, the release build still compiles but is unsigned. Keep
-both the keystore and the properties file out of version control.
-
-The signed APK is written to `app/build/outputs/apk/release/app-release.apk`.
-
-For Google Play, build an App Bundle instead:
-
-```bash
-./gradlew :app:bundleRelease
-```
-
-## Live preview
-
-`preview/` contains a dependency-free browser mock of the app that mirrors the
-same colours, strings, grid renderer, effects and k-means palette logic. It is
-handy for reviewing the UI without an emulator:
-
-```bash
-node preview/serve.js
-# then open http://127.0.0.1:8787/
-```
-
-Saving or sharing in the preview downloads a real PNG.
+Run `node preview/serve.js` and open http://127.0.0.1:8787/ to explore the interface. This separate mockup illustrates the editor. Use the Android app to check crop behavior and print dimensions.
 
 ## Project layout
 
 ```
 app/src/main/java/com/satyammishra/gridstudio/
 ├── GridStudioApp.java        Application, applies the saved theme
-├── MainActivity.java         Single activity, picker/camera/save/share
+├── MainActivity.java         Editor, picker, camera, save and share
 ├── CropActivity.java         Portion picker shown after pick/capture
 ├── EditorViewModel.java      Bitmap pipeline, effect tokens, grid revision
 ├── Prefs.java                Theme, grid and last-photo preferences
@@ -133,44 +98,14 @@ app/src/main/java/com/satyammishra/gridstudio/
 │   └── PaletteEngine.java    Deterministic k-means palette extraction
 ├── io/
 │   ├── ImageStore.java       Decode/EXIF, render, MediaStore, FileProvider
+│   ├── PrintPng.java         PNG physical dimensions
 │   └── PhotoLibrary.java     Private recents folder (last 20 photos)
 └── ui/                       Canvas view, sheets and RecyclerView adapters
 ```
 
-## Design notes
+## Local storage
 
-- The activity is configuration-change aware; the ViewModel survives rotation so
-  the photo is never decoded twice.
-- The picker only grants access to a photo for the current session, so every
-  opened photo is copied to `files/recents` (JPEG, 1920 px long edge) before it
-  is shown. For a newly picked or captured photo, the copy is the portion chosen
-  in the crop step, so Recents and cold-start restore reopen the same view. The
-  newest copy is reopened on launch and the folder is pruned to 20 items.
-  Deleting individual images or clearing the folder only removes files inside
-  `files/recents`; gallery copies are untouched. If the last-photo pointer names
-  a deleted file it is cleared as well, so the empty state returns safely.
-- The editor draws grid lines with a fixed screen-pixel width derived from the
-  line-weight preference, while `ImageStore.render` keeps the physical
-  millimetre width. That keeps the on-screen guides hairline-thin at 8× zoom
-  without changing cell geometry, measurements or exported output.
-- The app has no account or sign-in step. The overflow menu's Suggestion &
-  feedback item hands the developer address to the device's email app; nothing
-  is sent or collected by the app itself.
-- `PaperLayout` is the single source of truth for page geometry. It converts
-  millimetres to pixels once, then both the canvas and the export use the same
-  full-bleed page rectangle, cell grid and label strips, so on-screen and saved
-  output cannot drift apart.
-- Number labels sit on translucent ruler strips over the top and left edges of
-  the photo, each centred on the cell it names. The strips let the image show
-  through. In the editor they are pinned to the visible screen edges and keep a
-  small, fixed screen size at every zoom level, so the numbers stay readable
-  without growing into a wide band over the artwork. Exported PNGs keep the
-  printed strips along the paper edges. The portion picker uses the paper
-  aspect, which is why the chosen crop is not trimmed again on the sheet.
-- Effects are integer pixel transforms, so output is bit-identical across
-  devices and needs no native libraries.
-- The palette engine samples at most 96 px wide and runs a fixed 10 iterations,
-  keeping extraction well under a second on low-end hardware.
+Grid Studio keeps up to 20 recent images in private storage. New copies use PNG and older JPEG copies remain readable. The working photo is limited to 1920 pixels on its longest edge. Deleting a recent image leaves exported gallery copies intact.
 
 ## Licence
 

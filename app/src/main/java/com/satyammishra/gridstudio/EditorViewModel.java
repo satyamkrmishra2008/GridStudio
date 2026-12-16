@@ -46,7 +46,7 @@ public class EditorViewModel extends ViewModel {
     private Bitmap preview;
     private int effectIndex = 0;
     private int effectStrength = 100;
-    private int token = 0;
+    private volatile int token = 0;
     private boolean restored = false;
 
     public EditorViewModel() {
@@ -148,9 +148,10 @@ public class EditorViewModel extends ViewModel {
     public void load(Context context, Uri uri, boolean remember) {
         final Context app = context.getApplicationContext();
         final int myToken = ++token;
-        busy.postValue(Boolean.TRUE);
+        busy.setValue(Boolean.TRUE);
 
         executor.execute(() -> {
+            if (myToken != token) return;
             final boolean managed = PhotoLibrary.isManaged(app, uri);
             Bitmap decoded;
             Bitmap processed;
@@ -169,6 +170,7 @@ public class EditorViewModel extends ViewModel {
                 return;
             }
 
+            if (myToken != token) return;
             File saved = null;
             if (managed) {
                 // Reopening a private copy still counts as "last used", so
@@ -214,9 +216,10 @@ public class EditorViewModel extends ViewModel {
         final int myToken = ++token;
         final int requestedIndex = effectIndex;
         final int requestedStrength = effectStrength;
-        busy.postValue(Boolean.TRUE);
+        busy.setValue(Boolean.TRUE);
 
         executor.execute(() -> {
+            if (myToken != token) return;
             Bitmap processed;
             try {
                 processed = EffectsEngine.apply(base, requestedIndex, requestedStrength);
@@ -243,6 +246,7 @@ public class EditorViewModel extends ViewModel {
     @Override
     protected void onCleared() {
         super.onCleared();
+        ++token;
         executor.shutdownNow();
         source = null;
         preview = null;

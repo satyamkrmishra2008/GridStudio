@@ -52,15 +52,15 @@
 
     <!-- Paper and cells -->
     <string name="paper_title">Paper &amp; photo</string>
-    <string name="paper_subtitle">Pick the sheet you will draw on. Cells are sized in millimetres, so the grid prints at true scale.</string>
+    <string name="paper_subtitle">Cells fit the whole sheet. Print at 100% on the selected paper without margins.</string>
     <string name="paper_orientation">Orientation</string>
     <string name="paper_portrait">Vertical</string>
     <string name="paper_landscape">Horizontal</string>
     <string name="paper_size">Paper size</string>
     <string name="paper_custom_width">Width (mm)</string>
     <string name="paper_custom_height">Height (mm)</string>
-    <string name="paper_cell">Cell size</string>
-    <string name="paper_summary">%1$s %2$s · %3$d × %4$d cells</string>
+    <string name="paper_cell">Target cell size</string>
+    <string name="paper_summary">%1$s %2$s · %3$d × %4$d cells\nActual cell size  %5$.2f × %6$.2f mm</string>
     <string name="paper_portrait_word">portrait</string>
     <string name="paper_landscape_word">landscape</string>
     <string name="paper_choose">Choose photo</string>
@@ -79,7 +79,7 @@
 
     <!-- Crop / portion step -->
     <string name="crop_title">Choose portion</string>
-    <string name="crop_subtitle">This frame matches your paper and never changes. Drag it to move it, or pinch to zoom and pan the photo underneath.</string>
+    <string name="crop_subtitle">The frame starts with the largest area that fits your paper. Pinch to zoom, then drag to adjust the crop.</string>
     <string name="crop_summary">%1$s · %2$d × %3$d cells</string>
     <string name="crop_fraction">Keeping %1$d%% of the photo</string>
     <string name="crop_cancel">Cancel</string>
@@ -133,9 +133,9 @@
 
     <!-- About and privacy -->
     <string name="about_title">About Grid Studio</string>
-    <string name="about_body">Grid Studio turns any photo into a drawing reference. Shape the grid, sample colours straight from the image, apply a look, then save or share the result.\n\nVersion 1.0.0\nDesigned and built by Satyam Mishra.\n\nNo ads. No sign-in. No trackers. Your photos stay on your device.</string>
+    <string name="about_body">Grid Studio turns any photo into a drawing reference. Shape the grid, sample colours straight from the image, apply a look, then save or share the result.\n\nVersion 1.0.2\nDesigned and built by Satyam Mishra.\n\nNo ads. No sign-in. No trackers. Your photos stay on your device.</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_body">Grid Studio runs entirely on your device.\n\n• Photos are opened only when you choose them, using the Android photo picker.\n• The last 20 photos you use are copied to the app\'s private storage so they reopen next time. You can clear them any time from Recent images in the menu.\n• Saved images go to your own gallery under Pictures/Grid Studio.\n• Shared images are written to a temporary app folder and cleaned up by Android.\n• The rest of the stored data is your theme and grid preferences, kept in private app storage.\n\nThat is the whole data story.</string>
+    <string name="privacy_body">Grid Studio runs entirely on your device.\n\n• Choose a photo or use your camera. Camera shots and crops may stay in the cache until cleared.\n• The last 20 photos you use are copied to the app\'s private storage so they reopen next time. You can clear them any time from Recent images in the menu.\n• Saved images go to your own gallery under Pictures/Grid Studio.\n• Shared images are written to a temporary app folder and cleaned up by Android.\n• Theme, effect and grid preferences are stored privately. Clear app storage to remove local copies and settings.\n\nNo ads, tracking or uploads. Sharing and feedback use apps you choose. Contact Satyam Mishra at gridstudio.feedback@gmail.com.</string>
     <string name="info_close">Close</string>
 
     <!-- Recent images -->

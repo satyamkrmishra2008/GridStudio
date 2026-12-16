@@ -55,14 +55,21 @@ public class PaletteSheet extends BottomSheetDialogFragment {
             return;
         }
 
-        binding.paletteList.setLayoutManager(new GridLayoutManager(context, 2));
+        // Allow space for a swatch, a seven-character hex code and a percentage.
+        GridLayoutManager layout = new GridLayoutManager(context, 1);
+        binding.paletteList.setLayoutManager(layout);
+        binding.paletteList.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            float fontScale = v.getResources().getConfiguration().fontScale;
+            float cardDp = 80f + 112f * Math.max(1f, fontScale);
+            int columns = r - l >= 2 * cardDp * v.getResources().getDisplayMetrics().density ? 2 : 1;
+            if (layout.getSpanCount() != columns) layout.setSpanCount(columns);
+        });
 
-        final Bitmap sample = bitmap;
+        final SheetPaletteBinding current = binding;
         Thread worker = new Thread(() -> {
-            final List<PaletteEngine.Swatch> swatches = PaletteEngine.extract(sample, 6);
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
-                if (binding == null) return;
+            final List<PaletteEngine.Swatch> swatches = PaletteEngine.extract(bitmap, 6);
+            androidx.core.content.ContextCompat.getMainExecutor(context).execute(() -> {
+                if (binding != current || !isAdded()) return;
                 binding.paletteList.setAdapter(new PaletteAdapter(swatches, color -> {
                     viewModel.grid.color = color;
                     viewModel.persistGrid(requireContext());

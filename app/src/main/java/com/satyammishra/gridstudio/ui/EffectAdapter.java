@@ -40,8 +40,11 @@ public class EffectAdapter extends RecyclerView.Adapter<EffectAdapter.Holder> {
     }
 
     public void setSelected(int index) {
-        this.selected = index;
-        notifyDataSetChanged();
+        if (index < 0 || index >= thumbs.length || index == selected) return;
+        int old = selected;
+        selected = index;
+        if (old >= 0 && old < thumbs.length) notifyItemChanged(old);
+        notifyItemChanged(index);
     }
 
     @NonNull
@@ -62,10 +65,10 @@ public class EffectAdapter extends RecyclerView.Adapter<EffectAdapter.Holder> {
         holder.binding.effectCard.setStrokeWidth(isSelected ? selectedWidthPx : normalWidthPx);
 
         holder.itemView.setOnClickListener(v -> {
-            if (selected == position) return;
-            selected = position;
-            notifyDataSetChanged();
-            listener.onEffectPicked(position);
+            int current = holder.getBindingAdapterPosition();
+            if (current == RecyclerView.NO_POSITION || current == selected) return;
+            setSelected(current);
+            listener.onEffectPicked(current);
         });
     }
 

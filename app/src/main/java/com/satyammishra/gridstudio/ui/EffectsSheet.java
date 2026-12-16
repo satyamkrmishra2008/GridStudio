@@ -28,6 +28,7 @@ public class EffectsSheet extends BottomSheetDialogFragment {
     private EditorViewModel viewModel;
     private int selectedIndex;
     private int strength;
+    private Thread thumbnails;
 
     @Nullable
     @Override
@@ -59,33 +60,23 @@ public class EffectsSheet extends BottomSheetDialogFragment {
             binding.effectList.setVisibility(View.GONE);
             binding.seekStrength.setEnabled(false);
         } else {
-            int thumbWidth = Math.min(160, source.getWidth());
-            int thumbHeight = Math.max(1,
-                    Math.round(thumbWidth * source.getHeight() / (float) source.getWidth()));
-            Bitmap small = Bitmap.createScaledBitmap(source, thumbWidth, thumbHeight, true);
-
-            Bitmap[] thumbs = new Bitmap[EffectsEngine.COUNT];
-            for (int i = 0; i < EffectsEngine.COUNT; i++) {
-                Bitmap processed = EffectsEngine.apply(small, i, 100);
-                thumbs[i] = processed != null ? processed : small;
-            }
-
-            String[] names = getResources().getStringArray(R.array.effect_names);
-            EffectAdapter adapter = new EffectAdapter(thumbs, names, selectedIndex,
-                    MaterialColors.getColor(binding.getRoot(),
-                            com.google.android.material.R.attr.colorPrimary),
-                    MaterialColors.getColor(binding.getRoot(),
-                            com.google.android.material.R.attr.colorOutlineVariant),
-                    Ui.dp(context, 2f), Ui.dp(context, 1f),
-                    index -> {
-                        selectedIndex = index;
-                        viewModel.setEffect(requireContext(), index, strength);
-                    });
-
-            binding.effectList.setLayoutManager(
-                    new LinearLayoutManager(context, RecyclerView.HORIZONTAL, false));
-            binding.effectList.setAdapter(adapter);
-            binding.effectList.scrollToPosition(selectedIndex);
+            SheetEffectsBinding current = binding;
+            thumbnails = new Thread(() -> {
+                Bitmap[] previews = new Bitmap[EffectsEngine.COUNT];
+                try {
+                    Bitmap small = com.satyammishra.gridstudio.io.ImageStore.scaleTo(source, 240);
+                    for (int i = 0; i < previews.length; i++) {
+                        if (Thread.currentThread().isInterrupted()) return;
+                        previews[i] = EffectsEngine.apply(small, i, 100);
+                    }
+                } catch (OutOfMemoryError failure) {
+                    java.util.Arrays.fill(previews, source);
+                }
+                androidx.core.content.ContextCompat.getMainExecutor(context).execute(() -> {
+                    if (binding == current && isAdded()) showEffects(context, previews);
+                });
+            }, "gridstudio-thumbnails");
+            thumbnails.start();
         }
 
         binding.seekStrength.setOnSeekBarChangeListener(new SimpleSeekListener() {
@@ -107,6 +98,24 @@ public class EffectsSheet extends BottomSheetDialogFragment {
         binding.btnEffectDone.setOnClickListener(v -> dismiss());
     }
 
+    private void showEffects(Context context, Bitmap[] thumbs) {
+        String[] names = getResources().getStringArray(R.array.effect_names);
+        EffectAdapter adapter = new EffectAdapter(thumbs, names, selectedIndex,
+                MaterialColors.getColor(binding.getRoot(),
+                        com.google.android.material.R.attr.colorPrimary),
+                MaterialColors.getColor(binding.getRoot(),
+                        com.google.android.material.R.attr.colorOutlineVariant),
+                Ui.dp(context, 2f), Ui.dp(context, 1f),
+                index -> {
+                    selectedIndex = index;
+                    viewModel.setEffect(requireContext(), index, strength);
+                });
+        binding.effectList.setLayoutManager(
+                new LinearLayoutManager(context, RecyclerView.HORIZONTAL, false));
+        binding.effectList.setAdapter(adapter);
+        binding.effectList.scrollToPosition(selectedIndex);
+    }
+
     private void updateStrengthLabel() {
         binding.labelStrength.setText(getString(R.string.effect_strength) + "  ·  " + strength + "%");
     }
@@ -114,6 +123,8 @@ public class EffectsSheet extends BottomSheetDialogFragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (thumbnails != null) thumbnails.interrupt();
+        thumbnails = null;
         binding = null;
     }
 }

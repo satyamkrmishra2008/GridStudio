@@ -128,7 +128,8 @@ public class CropActivity extends AppCompatActivity {
             } catch (Exception | OutOfMemoryError ignored) {
                 saved = null;
             } finally {
-                cropped.recycle();
+                // A full-frame crop can be the bitmap still displayed by CropView.
+                if (cropped != source) cropped.recycle();
             }
 
             final Uri result = saved;

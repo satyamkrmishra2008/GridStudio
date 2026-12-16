@@ -7,7 +7,7 @@ const os = require('os');
 const crypto = require('crypto');
 
 const dist = path.join(__dirname, '..', 'dist');
-const apkName = 'GridStudio-1.0.0.apk';
+const apkName = 'GridStudio-1.0.2.apk';
 const apkPath = path.join(dist, apkName);
 const port = 8788;
 
@@ -51,7 +51,7 @@ const page = `<!doctype html>
 </style></head>
 <body><div class="card">
   <div class="icon">▦</div>
-  <h1>Grid Studio 1.0.0</h1>
+  <h1>Grid Studio 1.0.2</h1>
   <p>Signed release build for Android 7.0 and newer.</p>
   <a class="btn" href="/${apkName}" download>Download APK</a>
   <dl>

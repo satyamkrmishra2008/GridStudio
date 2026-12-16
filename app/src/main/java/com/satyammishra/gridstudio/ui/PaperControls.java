@@ -104,7 +104,7 @@ public final class PaperControls {
                 context.getString(grid.paper.landscape
                         ? R.string.paper_landscape_word : R.string.paper_portrait_word),
                 grid.columns(),
-                grid.rows()));
+                grid.rows(), grid.cellWidthMm(), grid.cellHeightMm()));
     }
 
     private static void applyCustom(PaperControlsBinding ui, GridSettings grid,
@@ -140,14 +140,15 @@ public final class PaperControls {
     private static float parse(String text, float fallback) {
         if (text == null) return fallback;
         try {
-            return Float.parseFloat(text.trim());
+            return Math.round(100f * Float.parseFloat(text.trim().replace(',', '.'))) / 100f;
         } catch (NumberFormatException ignored) {
             return fallback;
         }
     }
 
     private static String formatMm(float value) {
-        return String.format(Locale.US, "%.0f", value);
+        return java.math.BigDecimal.valueOf(Math.round(value * 100f), 2)
+                .stripTrailingZeros().toPlainString();
     }
 
     private static int cellToProgress(float cellMm) {

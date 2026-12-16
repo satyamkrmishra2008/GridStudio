@@ -177,7 +177,7 @@ public final class ImageStore {
         return out;
     }
 
-    public static Uri saveToGallery(Context context, Bitmap bitmap, String displayName)
+    public static Uri saveToGallery(Context context, Bitmap bitmap, String displayName, GridSettings grid)
             throws IOException {
         ContentResolver resolver = context.getContentResolver();
 
@@ -192,22 +192,24 @@ public final class ImageStore {
             Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (uri == null) throw new IOException("MediaStore rejected the insert");
 
-            boolean written = false;
-            try (OutputStream out = resolver.openOutputStream(uri)) {
-                if (out == null) throw new IOException("No output stream");
-                written = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            boolean published = false;
+            try {
+                try (OutputStream out = resolver.openOutputStream(uri)) {
+                    if (out == null) throw new IOException("No output stream");
+                    writePrint(bitmap, grid, out);
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Images.Media.IS_PENDING, 0);
+                if (resolver.update(uri, done, null, null) < 1) {
+                    throw new IOException("Could not publish image");
+                }
+                published = true;
+                return uri;
             } finally {
-                if (!written) resolver.delete(uri, null, null);
+                if (!published) resolver.delete(uri, null, null);
             }
-            if (!written) throw new IOException("PNG encoding failed");
-
-            ContentValues done = new ContentValues();
-            done.put(MediaStore.Images.Media.IS_PENDING, 0);
-            resolver.update(uri, done, null, null);
-            return uri;
         }
 
-        // Legacy path (Android 7-9) needs a real file and the DATA column.
         File dir = new File(Environment.getExternalStoragePublicDirectory(
                 Environment.DIRECTORY_PICTURES), "Grid Studio");
         if (!dir.exists() && !dir.mkdirs()) {
@@ -215,9 +217,10 @@ public final class ImageStore {
         }
         File file = new File(dir, displayName);
         try (FileOutputStream out = new FileOutputStream(file)) {
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                throw new IOException("PNG encoding failed");
-            }
+            writePrint(bitmap, grid, out);
+        } catch (IOException | RuntimeException | OutOfMemoryError failure) {
+            file.delete();
+            throw failure;
         }
 
         ContentValues values = new ContentValues();
@@ -229,35 +232,40 @@ public final class ImageStore {
     }
 
     /** Writes a shareable PNG into the FileProvider-backed cache folder. */
-    public static Uri shareToCache(Context context, Bitmap bitmap, String name) throws IOException {
+    public static Uri shareToCache(Context context, Bitmap bitmap, String name, GridSettings grid) throws IOException {
         File dir = new File(context.getCacheDir(), "shared");
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("Cannot create the share folder");
         }
         File file = new File(dir, name);
         try (FileOutputStream out = new FileOutputStream(file)) {
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                throw new IOException("PNG encoding failed");
-            }
+            writePrint(bitmap, grid, out);
+        } catch (IOException | RuntimeException | OutOfMemoryError failure) {
+            file.delete();
+            throw failure;
         }
         return FileProvider.getUriForFile(context,
                 context.getPackageName() + ".fileprovider", file);
     }
 
-    /**
-     * Stores the portion chosen in the crop step as a temporary JPEG. The
-     * editor copies it into the private recents library, so this file only has
-     * to survive until the photo is decoded.
-     */
+    private static void writePrint(Bitmap bitmap, GridSettings grid, OutputStream out)
+            throws IOException {
+        PrintPng png = new PrintPng(out, bitmap.getWidth(), bitmap.getHeight(),
+                grid.paper.widthMm(), grid.paper.heightMm());
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)) {
+            throw new IOException("PNG encoding failed");
+        }
+    }
+
     public static Uri saveCrop(Context context, Bitmap bitmap) throws IOException {
         File dir = new File(context.getCacheDir(), "crop");
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("Cannot create the crop folder");
         }
-        File file = new File(dir, "crop_" + System.currentTimeMillis() + ".jpg");
+        File file = new File(dir, "crop_" + System.currentTimeMillis() + ".png");
         try (FileOutputStream out = new FileOutputStream(file)) {
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 94, out)) {
-                throw new IOException("JPEG encoding failed");
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                throw new IOException("PNG encoding failed");
             }
         }
         return FileProvider.getUriForFile(context,
@@ -275,7 +283,8 @@ public final class ImageStore {
         }
     }
 
-    public static File newCaptureFile(Context context) throws IOException {        File dir = new File(context.getCacheDir(), "capture");
+    public static File newCaptureFile(Context context) throws IOException {
+        File dir = new File(context.getCacheDir(), "capture");
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("Cannot create the capture folder");
         }
@@ -297,7 +306,7 @@ public final class ImageStore {
     }
 
     public static String newFileName() {
-        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
         return "GridStudio_" + stamp + ".png";
     }
 
